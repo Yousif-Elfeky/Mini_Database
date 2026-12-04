@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Deffs.hpp"
+#include "Book.hpp"
 /**
  * @brief A hash table implementation for storing books and their information.
  * The table is responsible for managing collisions using open addressing and

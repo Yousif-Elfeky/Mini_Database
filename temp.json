@@ -1,18 +1,17 @@
 [
-    {
-    "id": 226,
-    "book_id": "PHY0226",
-    "curated_rank": 226,
-    "title": "Molecular Spectra and Molecular Structure",
-    "author": "Gerhard Herzberg",
-    "category": "Optics, atomic, molecular and laser physics",
-    "year": 1939,
-    "pages": 100,
-    "rating": 6.7,
-    "subfield": "Optics, atomic, molecular and laser physics",
-    "publication_year_estimate": 1939,
-    "selection_source": "Abakcus Physics Reading List; Cornell Physics Core Books; University of Hawaii Physics Reference Shelf",
-    "selection_source_url": "https://abakcus.com/book-lists/best-physics-books;https://physicalsciences.library.cornell.edu/physics-core-books/;https://www.hawaii.edu/sciref/subject/physics_books.html",
-    "catalog_lookup_url": "https://openlibrary.org/search?q=Molecular+Spectra+and+Molecular+Structure+Gerhard+Herzberg"
+  {
+    "id": 1,
+    "book_id": "PHY0001",
+    "title": "University Physics with Modern Physics",
+    "author": "Hugh D. Young and Roger A. Freedman",
+    "category": "General and introductory physics",
+    "year": 1996,
+    "pages": 1608,
+    "rating": 4.11,
+    "rating_count": 1509,
+    "selection_source": "Open Syllabus Physics Books; Abakcus Physics Reading List",
+    "selection_source_url": "https://www.goodreads.com/list/show/168228.Open_Syllabus_Physics_Books;https://abakcus.com/book-lists/best-physics-books",
+    "pages_source_url": "https://books.google.com/books/about/University_Physics_with_Modern_Physics.html?id=BhTovAEACAAJ",
+    "rating_source_url": "https://www.goodreads.com/search?q=University+Physics+with+Modern+Physics+Hugh+D.+Young+and+Roger+A.+Freedman"
   }
 ]

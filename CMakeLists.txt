@@ -12,4 +12,5 @@ add_executable(Mini_Database
 )
 target_link_libraries(Mini_Database
     PRIVATE
+        ADTs
 )
