@@ -171,3 +171,5 @@ HASHTABLE(void)::printTable() const {
   std::println(" Occupied: {} / {}", m_occupied, capacity());
   std::println("");
 }
+
+template class HashTable<std::string>;
