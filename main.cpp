@@ -2,15 +2,16 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 
+#include "AVL.hpp"
 #include "Book.hpp"
 #include "HashTable.hpp"
-
 int main() {
   std::ifstream file("Dataset/top_300_physics_books.json");
   nlohmann::json data;
   file >> data;
 
   HashTable<std::string> table;
+  AVLTree<int> tree;
   std::vector<Book> books;
 
   for (int i = 0; i < 300; ++i) {
@@ -31,6 +32,7 @@ int main() {
                   : std::make_optional(data[i]["rating_count"].get<int>())};
     books.push_back(book);
     table.insert(book.author, book.id);
+    tree.insert(book.year);
   }
 
   auto* entry = table.find("Frank Close");
@@ -56,5 +58,6 @@ int main() {
     }
   }
 
+  tree.printInorder();
   return 0;
 }
