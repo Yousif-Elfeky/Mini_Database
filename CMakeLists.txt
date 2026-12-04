@@ -15,6 +15,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(json)
 
 add_subdirectory(ADTs)
+add_subdirectory(Database)
 
 if(BUILD_TESTING)
     add_subdirectory(Tests)
@@ -27,4 +28,5 @@ target_link_libraries(Mini_Database
     PRIVATE
         ADTs
         nlohmann_json::nlohmann_json
+        Database
 )

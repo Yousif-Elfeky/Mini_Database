@@ -1,0 +1,69 @@
+#include "Database.hpp"
+
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <ranges>  // fancy
+
+bool Database::load(const std::string& filename) {
+  std::ifstream file(filename);
+  if (!file) {
+    return false;
+  }
+  nlohmann::json data;
+  try {
+    file >> data;
+  } catch (const nlohmann::json::exception&) {
+    return false;
+  }
+  if (!data.is_array()) {
+    return false;
+  }
+  for (std::size_t i = 0; i < data.size(); ++i) {
+    Book book{data[i]["id"].get<std::size_t>(),
+              data[i]["book_id"].get<std::string>(),
+              data[i]["title"].get<std::string>(),
+              data[i]["author"].get<std::string>(),
+              data[i]["category"].get<std::string>(),
+              data[i]["year"].get<int>(),
+              data[i]["pages"].is_null()
+                  ? std::nullopt
+                  : std::make_optional(data[i]["pages"].get<int>()),
+              data[i]["rating"].is_null()
+                  ? std::nullopt
+                  : std::make_optional(data[i]["rating"].get<double>()),
+              data[i]["rating_count"].is_null()
+                  ? std::nullopt
+                  : std::make_optional(data[i]["rating_count"].get<int>())};
+    authorIndex.insert(book.author, book.id);
+    categoryIndex.insert(book.category, book.id);
+    yearIndex.insert(book.year, book.id);
+    if (book.rating.has_value()) {
+      ratingIndex.insert(book.rating.value(), book.id);
+    }
+    books.push_back(book);
+  }
+  return true;
+}
+std::vector<Book> Database::findByAuthor(const std::string& author) {
+  auto found = authorIndex.find(author);
+  if (found) {
+    auto results = found->bookIDs |
+                   std::views::transform([this](std::size_t id) -> const Book& {
+                     return books[id - 1];
+                   });  // realy fancy ;)
+    std::vector<Book> r{results.begin(), results.end()};
+    return r;
+  }
+  return {};
+}
+std::vector<Book> Database::findByCategory(const std::string& category) {
+  auto found = categoryIndex.find(category);
+  if (found) {
+    auto results = found->bookIDs |
+                   std::views::transform([this](std::size_t id) -> const Book& {
+                     return books[id - 1];
+                   });  // realy fancy ;)
+    return std::vector<Book>{results.begin(), results.end()};
+  }
+  return {};
+}
