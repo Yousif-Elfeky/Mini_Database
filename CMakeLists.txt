@@ -5,7 +5,13 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
 
+include(CTest)
+
 add_subdirectory(ADTs)
+
+if(BUILD_TESTING)
+    add_subdirectory(Tests)
+endif()
 
 add_executable(Mini_Database
     main.cpp
