@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #define AVLTREE(return)       \
   template <typename KeyType> \
   return AVLTree<KeyType>
@@ -10,8 +12,10 @@ struct AVLNode {
   AVLNode* left;
   AVLNode* right;
   int height;
+  std::vector<std::size_t> bookIDs;
 
-  AVLNode(KeyType k) : key(k), left(nullptr), right(nullptr), height(1) {}
+  AVLNode(KeyType k, std::size_t bookID)
+      : key(k), left(nullptr), right(nullptr), height(1), bookIDs{bookID} {}
 };
 
 template <typename KeyType>
@@ -29,7 +33,8 @@ class AVLTree {
 
   AVLNode<KeyType>* rotateRight(AVLNode<KeyType>* y);
   AVLNode<KeyType>* rotateLeft(AVLNode<KeyType>* x);
-  AVLNode<KeyType>* insert(AVLNode<KeyType>* node, KeyType key);
+  AVLNode<KeyType>* insert(AVLNode<KeyType>* node, KeyType key,
+                           std::size_t bookID);
   bool search(AVLNode<KeyType>* node, KeyType key);
   AVLNode<KeyType>* minValueNode(AVLNode<KeyType>* node);
   AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* node, KeyType key);
@@ -54,7 +59,9 @@ class AVLTree {
   AVLTree() : root(nullptr) {}
   ~AVLTree();
 
-  void insert(KeyType key) { root = insert(root, key); }
+  void insert(KeyType key, std::size_t bookID) {
+    root = insert(root, key, bookID);
+  }
   void remove(KeyType key) { root = deleteNode(root, key); }
   bool search(KeyType key) { return search(root, key); }
   void printInorder();

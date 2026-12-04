@@ -33,7 +33,7 @@ int main() {
                   : std::make_optional(data[i]["rating_count"].get<int>())};
     books.push_back(book);
     table.insert(book.author, book.id);
-    tree.insert(book.year);
+    tree.insert(book.year, book.id);
   }
 
   auto* entry = table.find("Frank Close");
@@ -59,9 +59,10 @@ int main() {
     }
   }
 
-  // tree.printInorder();
+  tree.printInorder();
   std::println("Search for 2016: {}", tree.search(2016));
   tree.remove(2016);
+  tree.printInorder();
   std::println("Search for 2016: {}", tree.search(2016));
   std::println("Search for 2030: {}", tree.search(2030));
   return 0;

@@ -25,17 +25,21 @@ AVLTREE(AVLNode<KeyType>*)::rotateLeft(AVLNode<KeyType>* a) {
   updateHight(b);
   return b;
 }
-AVLTREE(AVLNode<KeyType>*)::insert(AVLNode<KeyType>* node, KeyType key) {
+AVLTREE(AVLNode<KeyType>*)::insert(AVLNode<KeyType>* node, KeyType key,
+                                   std::size_t bookID) {
   // if starting from nothing, create a new node
   if (node == nullptr) {
-    return new AVLNode<KeyType>(key);
+    return new AVLNode<KeyType>(key, bookID);
   }
   // BST rules
   if (key < node->key) {
-    node->left = insert(node->left, key);
+    node->left = insert(node->left, key, bookID);
   } else if (key > node->key) {
-    node->right = insert(node->right, key);
+    node->right = insert(node->right, key, bookID);
   } else {
+    if (std::find(node->bookIDs.begin(), node->bookIDs.end(), bookID) ==
+        node->bookIDs.end())
+      node->bookIDs.push_back(bookID);
     return node;
   }
   // update the hight after insertion
@@ -69,7 +73,7 @@ AVLTREE(bool)::search(AVLNode<KeyType>* node, KeyType key) {
 }
 AVLTREE(void)::printInorder() {
   inorderTraversal(root, [](const AVLNode<KeyType>* node) -> void {
-    std::println("Key: {}", node->key);
+    std::println("Key: {} has books with IDs: {}", node->key, node->bookIDs);
   });
 }
 AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node, KeyType key) {
