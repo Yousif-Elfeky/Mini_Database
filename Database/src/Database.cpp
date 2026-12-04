@@ -3,6 +3,7 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <ranges>  // fancy
+#include <vector>
 
 bool Database::load(const std::string& filename) {
   std::ifstream file(filename);
@@ -63,6 +64,17 @@ std::vector<Book> Database::findByCategory(const std::string& category) {
                    std::views::transform([this](std::size_t id) -> const Book& {
                      return books[id - 1];
                    });  // realy fancy ;)
+    return std::vector<Book>{results.begin(), results.end()};
+  }
+  return {};
+}
+std::vector<Book> Database::findByYear(int year) {
+  auto found = yearIndex.find(year);
+  if (!found.empty()) {
+    auto results =
+        found | std::views::transform([this](std::size_t id) -> const Book& {
+          return books[id - 1];
+        });  // realy fancy ;)
     return std::vector<Book>{results.begin(), results.end()};
   }
   return {};

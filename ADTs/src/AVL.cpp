@@ -71,6 +71,18 @@ AVLTREE(bool)::search(AVLNode<KeyType>* node, KeyType key) {
   }
   return false;
 }
+AVLTREE(std::vector<std::size_t>)::find(AVLNode<KeyType>* node, KeyType key) {
+  if (node == nullptr) {
+    return {};
+  } else if (node->key == key) {
+    return node->bookIDs;
+  } else if (key < node->key) {
+    return find(node->left, key);
+  } else if (key > node->key) {
+    return find(node->right, key);
+  }
+  return {};
+}
 AVLTREE(void)::printInorder() {
   inorderTraversal(root, [](const AVLNode<KeyType>* node) -> void {
     std::println("Key: {} has books with IDs: {}", node->key, node->bookIDs);

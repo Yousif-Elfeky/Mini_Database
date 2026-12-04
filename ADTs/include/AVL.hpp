@@ -36,6 +36,7 @@ class AVLTree {
   AVLNode<KeyType>* insert(AVLNode<KeyType>* node, KeyType key,
                            std::size_t bookID);
   bool search(AVLNode<KeyType>* node, KeyType key);
+  std::vector<std::size_t> find(AVLNode<KeyType>* node, KeyType key);
   AVLNode<KeyType>* minValueNode(AVLNode<KeyType>* node);
   AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* node, KeyType key);
 
@@ -64,5 +65,6 @@ class AVLTree {
   }
   void remove(KeyType key) { root = deleteNode(root, key); }
   bool search(KeyType key) { return search(root, key); }
+  std::vector<std::size_t> find(KeyType key) { return find(root, key); }
   void printInorder();
 };

@@ -13,6 +13,7 @@ class Database {
 
   std::vector<Book> findByAuthor(const std::string& author);
   std::vector<Book> findByCategory(const std::string& category);
+  std::vector<Book> findByYear(int year);
 
  private:
   std::vector<Book> books;

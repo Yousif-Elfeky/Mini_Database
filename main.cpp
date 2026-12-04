@@ -14,5 +14,10 @@ int main() {
        db.findByCategory("Relativity, gravitation and cosmology")) {
     std::println("\t\t{}", book);
   }
+  std::println("Find by year reasults:");
+  for (const auto& book : db.findByYear(2000)) {
+    std::println("\t\t{}", book);
+  }
+
   return 0;
 }
