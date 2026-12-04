@@ -13,6 +13,9 @@
  * table automatically resizes when the load factor exceeds a predefined
  * threshold.
  */
+#define HASHTABLE(return)     \
+  template <typename KeyType> \
+  return HashTable<KeyType>
 
 template <typename KeyType>
 struct HashEntry {
@@ -31,14 +34,12 @@ class HashTable {
   HashTable() noexcept;
   /// @brief A constructor that allocates @param c
   HashTable(std::size_t c) noexcept;
-  /// @brief Distructor.
-  ~HashTable();
   /// @brief @return the current load factor of the table.
   double getLF() const;
   /// @brief insert @paramaram s to the table
-  void insert(const std::string& s);
-  HashEntry<KeyType>* find(const std::string& s);
-  bool remove(const std::string& s);
+  void insert(const KeyType& s, std::size_t bookID);
+  HashEntry<KeyType>* find(const KeyType& s);
+  bool remove(const KeyType& s);
   /// @brief @return the table size.
   std::size_t capacity() const;
   /// @brief @return number of occupied elements in the table.
@@ -51,8 +52,9 @@ class HashTable {
   void printTable() const;
 
  private:
-  /// @brief Takes the @param key and @param attempt @return computes the hash.
-  std::size_t hash(const std::string& key, std::size_t attempt = 0) const;
+  /// @brief Takes the @param key, @param bookID, and @param attempt @return
+  /// computes the hash.
+  std::size_t hash(const KeyType& key, std::size_t attempt = 0) const;
   /// @brief rebuilds the table with a new @param c capacity.
   void rebuild(std::size_t c);
   /// @brief check if @param n is a prime number.
