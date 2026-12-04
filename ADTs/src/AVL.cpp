@@ -100,6 +100,7 @@ AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node, KeyType key) {
     node->key = succ->key;
     node->right = deleteNode(node->right, succ->key);
   }
+  updateHight(node);
   int balance = getBalance(node);
 
   if (balance > 1 && getBalance(node->left) >= 0) return rotateRight(node);
