@@ -55,6 +55,18 @@ AVLTREE(AVLNode<KeyType>*)::insert(AVLNode<KeyType>* node, KeyType key) {
   }
   return node;
 }
+AVLTREE(bool)::search(AVLNode<KeyType>* node, KeyType key) {
+  if (node == nullptr) {
+    return false;
+  } else if (node->key == key) {
+    return true;
+  } else if (key < node->key) {
+    return search(node->left, key);
+  } else if (key > node->key) {
+    return search(node->right, key);
+  }
+  return false;
+}
 AVLTREE(void)::printInorder() {
   inorderTraversal(root, [](const AVLNode<KeyType>* node) -> void {
     std::println("Key: {}", node->key);
