@@ -69,10 +69,11 @@ std::vector<Book> Database::findByCategory(const std::string& category) {
   return {};
 }
 std::vector<Book> Database::findByYear(int year) {
-  auto found = yearIndex.find(year);
-  if (!found.empty()) {
+  std::vector<std::size_t> ids{};
+  auto found = yearIndex.search(year, &ids);
+  if (found) {
     auto results =
-        found | std::views::transform([this](std::size_t id) -> const Book& {
+        ids | std::views::transform([this](std::size_t id) -> const Book& {
           return books[id - 1];
         });  // realy fancy ;)
     return std::vector<Book>{results.begin(), results.end()};
