@@ -61,6 +61,8 @@ int main() {
 
   // tree.printInorder();
   std::println("Search for 2016: {}", tree.search(2016));
+  tree.remove(2016);
+  std::println("Search for 2016: {}", tree.search(2016));
   std::println("Search for 2030: {}", tree.search(2030));
   return 0;
 }

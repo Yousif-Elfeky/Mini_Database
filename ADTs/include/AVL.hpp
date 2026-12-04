@@ -31,8 +31,8 @@ class AVLTree {
   AVLNode<KeyType>* rotateLeft(AVLNode<KeyType>* x);
   AVLNode<KeyType>* insert(AVLNode<KeyType>* node, KeyType key);
   bool search(AVLNode<KeyType>* node, KeyType key);
-  // AVLNode<KeyType>* minValueNode(AVLNode<KeyType>* node);
-  // AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* root, KeyType key);
+  AVLNode<KeyType>* minValueNode(AVLNode<KeyType>* node);
+  AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* node, KeyType key);
 
   template <typename Function>
   void inorderTraversal(AVLNode<KeyType>* node, Function&& func) {
@@ -55,7 +55,7 @@ class AVLTree {
   ~AVLTree();
 
   void insert(KeyType key) { root = insert(root, key); }
-  // void remove(KeyType key) { root = deleteNode(root, key); }
+  void remove(KeyType key) { root = deleteNode(root, key); }
   bool search(KeyType key) { return search(root, key); }
   void printInorder();
 };

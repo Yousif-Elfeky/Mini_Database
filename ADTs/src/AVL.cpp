@@ -72,5 +72,53 @@ AVLTREE(void)::printInorder() {
     std::println("Key: {}", node->key);
   });
 }
+AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node, KeyType key) {
+  // node not found
+  if (node == nullptr) return nullptr;
+
+  // BST rules
+  if (key < node->key) {
+    node->left = deleteNode(node->left, key);
+  } else if (key > node->key) {
+    node->right = deleteNode(node->right, key);
+  } else {
+    // if leaf
+    if (!node->left && !node->right) {
+      delete node;
+      return nullptr;
+    }
+    // if one chlide
+    if (!node->left || !node->right) {
+      AVLNode<KeyType>* child = node->left ? node->left : node->right;
+      delete node;
+      return child;
+    }
+    // if two childern
+    // get the successor, which is the node with smallest key that i larger than
+    // current key. so go right once and keep going left.
+    auto succ = minValueNode(node->right);
+    node->key = succ->key;
+    node->right = deleteNode(node->right, succ->key);
+  }
+  int balance = getBalance(node);
+
+  if (balance > 1 && getBalance(node->left) >= 0) return rotateRight(node);
+  if (balance < -1 && getBalance(node->right) <= 0) return rotateLeft(node);
+
+  if (balance > 1 && getBalance(node->left) < 0) {
+    node->left = rotateLeft(node->left);
+    return rotateRight(node);
+  }
+  if (balance < -1 && getBalance(node->right) > 0) {
+    node->right = rotateRight(node->right);
+    return rotateLeft(node);
+  }
+  return node;
+}
+AVLTREE(AVLNode<KeyType>*)::minValueNode(AVLNode<KeyType>* node) {
+  while (node->left) node = node->left;
+  return node;
+}
 
 template class AVLTree<int>;
+template class AVLTree<double>;
