@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <optional>
 #include <string>
 
 struct Book {
@@ -9,7 +10,7 @@ struct Book {
   std::string author;
   std::string category;
   int year;
-  int pages;
-  double rating;
-  int ratingCount;
+  std::optional<int> pages;
+  std::optional<double> rating;
+  std::optional<int> ratingCount;
 };

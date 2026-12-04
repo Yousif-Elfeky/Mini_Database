@@ -6,30 +6,54 @@
 #include "HashTable.hpp"
 
 int main() {
-  std::ifstream file("temp.json");
+  std::ifstream file("Dataset/top_300_physics_books.json");
   nlohmann::json data;
   file >> data;
 
-  Book book{data[0]["id"].get<std::size_t>(),
-            data[0]["book_id"].get<std::string>(),
-            data[0]["title"].get<std::string>(),
-            data[0]["author"].get<std::string>(),
-            data[0]["category"].get<std::string>(),
-            data[0]["year"].get<int>(),
-            data[0]["pages"].get<int>(),
-            data[0]["rating"].get<double>(),
-            data[0]["rating_count"].get<int>()};
-
-  std::cout << book.title << '\n' << book.author << '\n';
-
   HashTable<std::string> table;
-  table.insert(book.author, book.id);
+  std::vector<Book> books;
 
-  auto* entry = table.find(book.author);
+  for (int i = 0; i < 300; ++i) {
+    Book book{data[i]["id"].get<std::size_t>(),
+              data[i]["book_id"].get<std::string>(),
+              data[i]["title"].get<std::string>(),
+              data[i]["author"].get<std::string>(),
+              data[i]["category"].get<std::string>(),
+              data[i]["year"].get<int>(),
+              data[i]["pages"].is_null()
+                  ? std::nullopt
+                  : std::make_optional(data[i]["pages"].get<int>()),
+              data[i]["rating"].is_null()
+                  ? std::nullopt
+                  : std::make_optional(data[i]["rating"].get<double>()),
+              data[i]["rating_count"].is_null()
+                  ? std::nullopt
+                  : std::make_optional(data[i]["rating_count"].get<int>())};
+    books.push_back(book);
+    table.insert(book.author, book.id);
+  }
+
+  auto* entry = table.find("Frank Close");
 
   if (entry) {
     std::cout << "Found: " << entry->key << '\n';
-    for (auto id : entry->bookIDs) std::cout << "Book ID: " << id << '\n';
+    for (auto id : entry->bookIDs) {
+      std::cout << "Book ID: " << id << '\n';
+      std::cout << "Title: " << books[id - 1].title << '\n';
+      std::cout << "Author: " << books[id - 1].author << '\n';
+      std::cout << "Category: " << books[id - 1].category << '\n';
+      std::cout << "Year: " << books[id - 1].year << '\n';
+      if (books[id - 1].pages) {
+        std::cout << "Pages: " << books[id - 1].pages.value() << '\n';
+      }
+      if (books[id - 1].rating) {
+        std::cout << "Rating: " << books[id - 1].rating.value() << '\n';
+      }
+      if (books[id - 1].ratingCount) {
+        std::cout << "Rating Count: " << books[id - 1].ratingCount.value()
+                  << '\n';
+      }
+    }
   }
 
   return 0;
