@@ -206,7 +206,6 @@ std::vector<Book> Database::findByRatingRange(double ratingMin,
   return results;
 }
 bool Database::insertBook(Book book) {
-  book.id = nextID++;
   auto it = std::find_if(books.begin(), books.end(),
                          [&book](const Book& b) { return book.id == b.id; });
   // book exists, do not insert it
@@ -216,6 +215,7 @@ bool Database::insertBook(Book book) {
         "Error: Book exists, if you wish to update it call updateBook method.");
     return false;
   }
+  book.id = nextID++;
   books.push_back(book);
   // wtf is this bs, life was much easier without stupid abstraction
   for (auto& [field, index] : stringIndexes) {
