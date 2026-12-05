@@ -2,6 +2,7 @@
 #include <print>
 
 #include "Database.hpp"
+#include "QueryProcessor.hpp"
 
 int main() {
   Database db;
@@ -33,9 +34,13 @@ int main() {
   db.updateBook(1, b);
   db.save("build/test.json");
 
-  db.executeCommand("SELECT * FROM books WHERE author = \"Steven Weinberg\";");
-  db.executeCommand("SELECT * FROM books WHERE year = 2000;");
-  db.executeCommand("SELECT * FROM books WHERE rating = 4.5;");
+  auto tokens =
+      QueryTokenizer::tokenize("SELECT * FROM books WHERE year >= 2014;");
+  QueryParser parser(tokens);
+  parser.parse();
+  std::println("Table: {}", parser.getTableName());
+
+  db.executeQuery(parser);
 
   return 0;
 }

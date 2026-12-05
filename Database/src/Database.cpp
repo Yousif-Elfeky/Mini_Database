@@ -326,91 +326,53 @@ bool Database::save(const std::string& filename) const {
 
   return file.good();
 }
-void Database::executeCommand(const std::string& command) {
-  auto trim = [](std::string& str) {
-    auto start = str.find_first_not_of(" \t\n\r");
-    if (start == std::string::npos) {
-      str.clear();
-      return;
-    }
-    auto end = str.find_last_not_of(" \t\n\r");
-    str = str.substr(start, end - start + 1);
-  };
-
-  std::string cleaned = command;
-  trim(cleaned);
-
-  if (cleaned.empty()) return;
-
-  auto pos = cleaned.find_first_of(" \t\n\r");
-  std::string keyword = cleaned.substr(0, pos);
-
-  // case-sensitive comparison for the keyword
-  if (keyword != "SELECT") {
-    std::println("Unknown command.");
+void Database::executeQuery(const QueryParser& parser) {
+  const auto& condition = parser.getCondition();
+  if (!condition) {
+    // No WHERE condition: return all books.
+    for (const auto& book : books) std::println("{}", book);
     return;
   }
-  // Check for the basic structure of the SELECT command.
-  if (cleaned.find("FROM books") == std::string::npos ||
-      cleaned.find("WHERE") == std::string::npos || cleaned.back() != ';') {
-    std::println("Invalid SELECT syntax.");
-    return;
-  }
-  // the WHERE condition.
-  auto wherePos = cleaned.find("WHERE");
-  std::string condition = cleaned.substr(wherePos + 5);
-  condition.pop_back();
-  trim(condition);
-
-  // the = operator.
-  auto equalPos = condition.find('=');
-  if (equalPos == std::string::npos) {
-    std::println("Invalid condition.");
-    return;
-  }
-
-  std::string field = condition.substr(0, equalPos);
-  std::string value = condition.substr(equalPos + 1);
-
-  trim(field);
-  trim(value);
-
-  if (field.empty() || value.empty()) {
-    std::println("Invalid condition.");
-    return;
-  }
-
-  std::println("Searching for books where {} = {}", field, value);
-
-  // Quoted values are strings.
-  if (value.front() == '"' && value.back() == '"') {
-    value = value.substr(1, value.size() - 2);
-    auto results = search<std::string>(field, value);
-    for (const auto& book : results) std::println("\t\t{}", book);
-  } else {  // unquoted values are treated as numbers (int or double)
-    try {
-      if (value.find('.') != std::string::npos) {
-        std::size_t parsed = 0;
-        double number = std::stod(value, &parsed);
-        if (parsed != value.size()) {
-          std::println("Invalid numeric value.");
-          return;
-        }
-        auto results = search<double>(field, number);
-        for (const auto& book : results) std::println("\t\t{}", book);
-      } else {
-        std::size_t parsed = 0;
-        int number = std::stoi(value, &parsed);
-        if (parsed != value.size()) {
-          std::println("Invalid numeric value.");
-          return;
-        }
-        auto results = search<int>(field, number);
-        for (const auto& book : results) std::println("\t\t{}", book);
+  if (condition->valueType == TokenType::String) {
+    // search for string value
+    auto results = search<std::string>(condition->field, condition->value);
+    for (const auto& book : results) std::println("{}", book);
+  } else if (condition->valueType == TokenType::Number) {
+    if (condition->value.find('.') == std::string::npos) {
+      // handle range queries
+      auto value = std::stoi(condition->value);
+      constexpr auto min = std::numeric_limits<int>::min();
+      constexpr auto max = std::numeric_limits<int>::max();
+      auto results = search<int>(condition->field, value);
+      // handle range searchs.
+      // NOTE: searchRange in AVL is inclusive (>= or <=).
+      if (condition->operation == TokenType::GreaterEqual) {
+        results = search<int>(condition->field, value, max);
+      } else if (condition->operation == TokenType::Greater) {
+        results = search<int>(condition->field, value + 1, max);
+      } else if (condition->operation == TokenType::LessEqual) {
+        results = search<int>(condition->field, min, value);
+      } else if (condition->operation == TokenType::Less) {
+        results = search<int>(condition->field, min, value - 1);
       }
-    } catch (const std::exception&) {
-      // convert errors from std::stoi or std::stod
-      std::println("Invalid numeric value.");
+      for (const auto& book : results) std::println("{}", book);
+    } else {
+      double value = std::stod(condition->value);
+      constexpr auto min = std::numeric_limits<double>::lowest();
+      constexpr auto max = std::numeric_limits<double>::max();
+      constexpr auto epsilon =
+          1e-9;  // too stupid, cannot think of anything better
+      auto results = search<double>(condition->field, value);
+      if (condition->operation == TokenType::GreaterEqual) {
+        results = search<double>(condition->field, value, max);
+      } else if (condition->operation == TokenType::Greater) {
+        results = search<double>(condition->field, value + epsilon, max);
+      } else if (condition->operation == TokenType::LessEqual) {
+        results = search<double>(condition->field, min, value);
+      } else if (condition->operation == TokenType::Less) {
+        results = search<double>(condition->field, min, value - epsilon);
+      }
+      for (const auto& book : results) std::println("{}", book);
     }
   }
 }

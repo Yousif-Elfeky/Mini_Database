@@ -7,6 +7,7 @@
 
 #include "Book.hpp"
 #include "IIndex.hpp"
+#include "QueryProcessor.hpp"
 class Database {
  public:
   Database() = default;
@@ -47,8 +48,8 @@ class Database {
   // save into json file
   bool save(const std::string& filename) const;
 
-  // execute command from string
-  void executeCommand(const std::string& command);
+  // execute query from string
+  void executeQuery(const QueryParser& parser);
 
  private:
   std::vector<Book> books;
