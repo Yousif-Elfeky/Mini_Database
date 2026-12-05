@@ -145,6 +145,57 @@ AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node, KeyType key) {
   }
   return node;
 }
+AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node, KeyType key,
+                                       std::size_t bookID) {
+  // node not found
+  if (node == nullptr) return nullptr;
+
+  // BST rules
+  if (key < node->key) {
+    node->left = deleteNode(node->left, key, bookID);
+  } else if (key > node->key) {
+    node->right = deleteNode(node->right, key, bookID);
+  } else {
+    auto it = std::find(node->bookIDs.begin(), node->bookIDs.end(), bookID);
+    if (it == node->bookIDs.end()) return node;
+
+    node->bookIDs.erase(it);
+
+    if (!node->bookIDs.empty()) return node;
+
+    // if leaf
+    if (!node->left && !node->right) {
+      delete node;
+      return nullptr;
+    }
+    // if one child
+    if (!node->left || !node->right) {
+      AVLNode<KeyType>* child = node->left ? node->left : node->right;
+      delete node;
+      return child;
+    }
+    // if two children
+    auto succ = minValueNode(node->right);
+    node->key = succ->key;
+    node->bookIDs = succ->bookIDs;
+    node->right = deleteNode(node->right, succ->key);
+  }
+  updateHight(node);
+  int balance = getBalance(node);
+
+  if (balance > 1 && getBalance(node->left) >= 0) return rotateRight(node);
+  if (balance < -1 && getBalance(node->right) <= 0) return rotateLeft(node);
+
+  if (balance > 1 && getBalance(node->left) < 0) {
+    node->left = rotateLeft(node->left);
+    return rotateRight(node);
+  }
+  if (balance < -1 && getBalance(node->right) > 0) {
+    node->right = rotateRight(node->right);
+    return rotateLeft(node);
+  }
+  return node;
+}
 AVLTREE(AVLNode<KeyType>*)::minValueNode(AVLNode<KeyType>* node) {
   while (node->left) node = node->left;
   return node;

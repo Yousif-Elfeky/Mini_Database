@@ -27,6 +27,7 @@ class Database {
 
   // modifcation methods
   bool insertBook(const Book& book);
+  bool removeBook(std::size_t id);
 
  private:
   std::vector<Book> books;

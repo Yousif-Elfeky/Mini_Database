@@ -36,10 +36,11 @@ class HashTable {
   HashTable(std::size_t c) noexcept;
   /// @brief @return the current load factor of the table.
   double getLF() const;
-  /// @brief insert @paramaram s to the table
-  void insert(const KeyType& s, std::size_t bookID);
-  HashEntry<KeyType>* find(const KeyType& s);
-  bool remove(const KeyType& s);
+  /// @brief insert @param key to the table
+  void insert(const KeyType& key, std::size_t bookID);
+  HashEntry<KeyType>* find(const KeyType& key);
+  bool remove(const KeyType& key);
+  bool remove(const KeyType& key, std::size_t bookID);
   /// @brief @return the table size.
   std::size_t capacity() const;
   /// @brief @return number of occupied elements in the table.

@@ -41,6 +41,8 @@ class AVLTree {
                    std::vector<std::size_t>* result);
   AVLNode<KeyType>* minValueNode(AVLNode<KeyType>* node);
   AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* node, KeyType key);
+  AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* node, KeyType key,
+                               std::size_t bookID);
 
   template <typename Function>
   void inorderTraversal(AVLNode<KeyType>* node, Function&& func) {
@@ -66,6 +68,9 @@ class AVLTree {
     root = insert(root, key, bookID);
   }
   void remove(KeyType key) { root = deleteNode(root, key); }
+  void remove(KeyType key, std::size_t bookID) {
+    root = deleteNode(root, key, bookID);
+  }
   bool search(KeyType key, std::vector<std::size_t>* result = nullptr) {
     return search(root, key, result);
   }

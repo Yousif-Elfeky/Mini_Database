@@ -138,3 +138,16 @@ bool Database::insertBook(const Book& book) {
   if (book.rating.has_value()) ratingIndex.insert(book.rating.value(), book.id);
   return true;
 }
+bool Database::removeBook(std::size_t id) {
+  auto it = std::find_if(books.begin(), books.end(),
+                         [id](const Book& b) { return id == b.id; });
+  if (it == books.end()) {
+    return false;
+  }
+  authorIndex.remove(it->author, id);
+  categoryIndex.remove(it->category, id);
+  yearIndex.remove(it->year, id);
+  if (it->rating.has_value()) ratingIndex.remove(it->rating.value(), id);
+  books.erase(it);
+  return true;
+}

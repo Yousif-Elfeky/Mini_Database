@@ -86,6 +86,28 @@ HASHTABLE(bool)::remove(const KeyType& s) {
   }
   return false;
 }
+HASHTABLE(bool)::remove(const KeyType& key, std::size_t bookID) {
+  for (std::size_t attempt{0}; attempt < capacity(); ++attempt) {
+    std::size_t idx = hash(key, attempt);
+    if (!m_table.at(idx).has_value()) {
+      return false;
+    }
+    if (m_table.at(idx)->key == key) {
+      std::vector<std::size_t>& ids = m_table.at(idx)->bookIDs;
+      auto it = std::find(ids.begin(), ids.end(), bookID);
+      if (it == ids.end()) {
+        return false;
+      }
+      ids.erase(it);
+      if (ids.empty()) --m_occupied;
+
+      rebuild(capacity());
+      return true;
+    }
+  }
+  return false;
+}
+
 HASHTABLE(void)::rebuild(std::size_t c) {
   auto tmp_table = std::move(m_table);
   m_table.clear();
