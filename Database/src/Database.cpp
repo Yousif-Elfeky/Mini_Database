@@ -80,3 +80,15 @@ std::vector<Book> Database::findByYear(int year) {
   }
   return {};
 }
+std::vector<Book> Database::findByYearRange(int minYear, int maxYear) {
+  std::vector<std::size_t> ids{};
+  auto found = yearIndex.searchRange(minYear, maxYear, &ids);
+  if (found) {
+    auto results =
+        ids | std::views::transform([this](std::size_t id) -> const Book& {
+          return books[id - 1];
+        });  // realy fancy ;)
+    return std::vector<Book>{results.begin(), results.end()};
+  }
+  return {};
+}

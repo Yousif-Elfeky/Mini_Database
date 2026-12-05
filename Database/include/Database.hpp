@@ -14,6 +14,7 @@ class Database {
   std::vector<Book> findByAuthor(const std::string& author);
   std::vector<Book> findByCategory(const std::string& category);
   std::vector<Book> findByYear(int year);
+  std::vector<Book> findByYearRange(int minYear, int maxYear);
 
  private:
   std::vector<Book> books;

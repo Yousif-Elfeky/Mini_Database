@@ -73,6 +73,29 @@ AVLTREE(bool)::search(AVLNode<KeyType>* node, KeyType key,
   }
   return false;
 }
+AVLTREE(bool)::searchRange(AVLNode<KeyType>* node, KeyType min, KeyType max,
+                           std::vector<std::size_t>* result) {
+  if (min > max) {
+    return false;
+  }
+  if (node == nullptr) {
+    return false;
+  }
+  bool found = false;
+  if (node->key > min) {
+    found |= searchRange(node->left, min, max,
+                         result);  //  "l |= r" eval r then OR with l
+  }
+  if (node->key >= min && node->key <= max) {
+    found = true;  // important to update found
+    if (result)
+      result->insert(result->end(), node->bookIDs.begin(), node->bookIDs.end());
+  }
+  if (node->key < max) {
+    found |= searchRange(node->right, min, max, result);
+  }
+  return found;
+}
 AVLTREE(void)::printInorder() {
   inorderTraversal(root, [](const AVLNode<KeyType>* node) -> void {
     std::println("Key: {} has books with IDs: {}", node->key, node->bookIDs);
