@@ -35,7 +35,7 @@ int main() {
   db.save("build/test.json");
 
   auto tokens =
-      QueryTokenizer::tokenize("SELECT * FROM books WHERE year >= 2014;");
+      QueryTokenizer::tokenize("SELECT * FROM books WHERE year != 1990;");
   QueryParser parser(tokens);
   parser.parse();
   std::println("Table: {}", parser.getTableName());

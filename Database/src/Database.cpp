@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -354,6 +355,24 @@ void Database::executeQuery(const QueryParser& parser) {
         results = search<int>(condition->field, min, value);
       } else if (condition->operation == TokenType::Less) {
         results = search<int>(condition->field, min, value - 1);
+      } else if (condition->operation == TokenType::NotEqual) {
+        /*
+        Search for all books matching the field's value.
+        Get all books.
+        Exclude the matching books from the results.
+        */
+        results.clear();
+        auto matchingBooks = search<int>(condition->field, value);
+        auto allBooks = search<int>(condition->field, min, max);
+        for (const auto& book : allBooks) {
+          // if the book is not found in the matching books, add it to the
+          // results
+          if (std::find_if(matchingBooks.begin(), matchingBooks.end(),
+                           [book](const Book& b) { return book.id == b.id; }) ==
+              matchingBooks.end()) {
+            results.push_back(book);
+          }
+        }
       }
       for (const auto& book : results) std::println("{}", book);
     } else {
@@ -371,6 +390,17 @@ void Database::executeQuery(const QueryParser& parser) {
         results = search<double>(condition->field, min, value);
       } else if (condition->operation == TokenType::Less) {
         results = search<double>(condition->field, min, value - epsilon);
+      } else if (condition->operation == TokenType::NotEqual) {
+        results.clear();
+        auto matchingBooks = search<double>(condition->field, value);
+        auto allBooks = search<double>(condition->field, min, max);
+        for (const auto& book : allBooks) {
+          if (std::find_if(matchingBooks.begin(), matchingBooks.end(),
+                           [book](const Book& b) { return book.id == b.id; }) ==
+              matchingBooks.end()) {
+            results.push_back(book);
+          }
+        }
       }
       for (const auto& book : results) std::println("{}", book);
     }
