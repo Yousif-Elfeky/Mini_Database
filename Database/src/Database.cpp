@@ -1,7 +1,11 @@
 #include "Database.hpp"
 
+#include <stdio.h>
+
+#include <cstdio>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <print>
 #include <ranges>  // fancy
 #include <vector>
 
@@ -116,4 +120,21 @@ std::vector<Book> Database::findByRatingRange(double ratingMin,
     return std::vector<Book>{results.begin(), results.end()};
   }
   return {};
+}
+bool Database::insertBook(const Book& book) {
+  auto it = std::find_if(books.begin(), books.end(),
+                         [&book](const Book& b) { return book.id == b.id; });
+  // book exists, do not insert it
+  if (it != books.end()) {
+    std::println(
+        stderr,
+        "Error: Book exists, if you wish to update it call updateBook method.");
+    return false;
+  }
+  books.push_back(book);
+  authorIndex.insert(book.author, book.id);
+  categoryIndex.insert(book.category, book.id);
+  yearIndex.insert(book.year, book.id);
+  if (book.rating.has_value()) ratingIndex.insert(book.rating.value(), book.id);
+  return true;
 }

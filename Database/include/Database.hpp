@@ -11,6 +11,7 @@ class Database {
  public:
   bool load(const std::string& filename);
 
+  // find methods
   std::vector<Book> findByAuthor(const std::string& author);
   std::vector<Book> findByCategory(const std::string& category);
   std::vector<Book> findByYear(int year);
@@ -23,6 +24,9 @@ class Database {
   std::vector<Book> findByRatingLessThan(double rating) {
     return findByRatingRange(0., rating);
   };
+
+  // modifcation methods
+  bool insertBook(const Book& book);
 
  private:
   std::vector<Book> books;
