@@ -143,3 +143,29 @@ bool Database::removeBook(std::size_t id) {
   books.erase(it);
   return true;
 }
+bool Database::updateBook(std::size_t id, const Book& updatedBook) {
+  auto it = std::find_if(books.begin(), books.end(),
+                         [id](const Book& b) { return b.id == id; });
+
+  if (it == books.end() || updatedBook.id != id) {
+    return false;
+  }
+
+  authorIndex.remove(it->author, id);
+  categoryIndex.remove(it->category, id);
+  yearIndex.remove(it->year, id);
+
+  if (it->rating.has_value()) {
+    ratingIndex.remove(it->rating.value(), id);
+  }
+  *it = updatedBook;
+
+  authorIndex.insert(updatedBook.author, id);
+  categoryIndex.insert(updatedBook.category, id);
+  yearIndex.insert(updatedBook.year, id);
+  if (updatedBook.rating.has_value()) {
+    ratingIndex.insert(updatedBook.rating.value(), id);
+  }
+
+  return true;
+}

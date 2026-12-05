@@ -27,9 +27,11 @@ class Database {
 
   const Book* getBookByID(std::size_t id) const;
   std::vector<Book> getBooksByIDs(const std::vector<std::size_t>& ids) const;
+
   // modifcation methods
   bool insertBook(const Book& book);
   bool removeBook(std::size_t id);
+  bool updateBook(std::size_t id, const Book& updatedBook);
 
  private:
   std::vector<Book> books;
