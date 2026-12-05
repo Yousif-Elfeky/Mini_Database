@@ -54,6 +54,13 @@ class AVLTree : public ADTIndex<KeyType> {
     inorderTraversal(node->right, func);
   }
   template <typename Function>
+  void reverseOrderTraversal(AVLNode<KeyType>* node, Function&& func) {
+    if (node == nullptr) return;
+    reverseOrderTraversal(node->left, func);
+    func(node);
+    reverseOrderTraversal(node->right, func);
+  }
+  template <typename Function>
   void postorderTraversal(AVLNode<KeyType>* node, Function&& func) {
     if (node == nullptr) return;
     postorderTraversal(node->left, func);
@@ -69,6 +76,18 @@ class AVLTree : public ADTIndex<KeyType> {
                        [](AVLNode<KeyType>* node) -> void { delete node; });
   }
 
+  template <typename Function>
+  void inorderTraversal(Function&& func) {
+    inorderTraversal(root, func);
+  }
+  template <typename Function>
+  void reverseOrderTraversal(Function&& func) {
+    reverseOrderTraversal(root, func);
+  }
+  template <typename Function>
+  void postorderTraversal(Function&& func) {
+    postorderTraversal(root, func);
+  }
   void insert(const KeyType& key, std::size_t bookID) override {
     root = insert(root, key, bookID);
   }

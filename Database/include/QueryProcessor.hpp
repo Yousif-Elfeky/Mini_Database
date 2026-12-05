@@ -41,14 +41,13 @@ class QueryParser {
   const std::optional<QueryCondition>& getCondition() const {
     return m_condition;
   }
+  bool hasOrderBy() const { return !m_orderByField.empty(); }
+  const std::string& getOrderByField() const { return m_orderByField; }
+  bool isDescending() const { return m_descending; }
+
   void parse();
 
  private:
-  const std::vector<Token>& m_tokens;
-  std::size_t m_position{0};
-  std::optional<QueryCondition> m_condition;
-  std::string m_tableName;
-
   const Token& current() const;
   void advance();
   bool match(TokenType type);
@@ -56,4 +55,13 @@ class QueryParser {
 
   void parseSelect();
   void parseWhere();
+  void parseOrderBy();
+
+ private:
+  const std::vector<Token>& m_tokens;
+  std::size_t m_position{0};
+  std::optional<QueryCondition> m_condition;
+  std::string m_tableName;
+  std::string m_orderByField;
+  bool m_descending{false};
 };

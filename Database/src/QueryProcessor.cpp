@@ -145,9 +145,14 @@ void QueryParser::parseSelect() {
   expect(TokenType::Word);
   m_tableName = m_tokens[m_position - 1].value;
 
+  if (m_position < m_tokens.size() && current().type == TokenType::Word) {
+    if (current().value == "WHERE") {
+      parseWhere();
+    }
+  }
   if (m_position < m_tokens.size() && current().type == TokenType::Word &&
-      current().value == "WHERE") {
-    parseWhere();
+      current().value == "ORDER") {
+    parseOrderBy();
   }
 
   expect(TokenType::Semicolon);
@@ -190,4 +195,34 @@ void QueryParser::parseWhere() {
   advance();
 
   m_condition = QueryCondition{field, operation, value, valueType};
+}
+void QueryParser::parseOrderBy() {
+  // consume the ORDER word
+  expect(TokenType::Word);
+
+  if (current().value != "BY") throw std::runtime_error("Expected BY");
+  // consume the BY word
+  expect(TokenType::Word);
+  // get field name
+  if (current().type != TokenType::Word)
+    throw std::runtime_error("Expected field name");
+
+  m_orderByField = current().value;
+
+  // advance the position
+  advance();
+
+  // check if the next token is DESC
+  if (current().type != TokenType::Word)
+    throw std::runtime_error("Expected DESC or ASC");
+
+  if (current().value == "DESC") {
+    m_descending = true;
+  } else if (current().value == "ASC") {
+    m_descending = false;
+  } else {
+    throw std::runtime_error("Expected DESC or ASC");
+  }
+
+  advance();
 }

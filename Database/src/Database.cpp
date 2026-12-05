@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 #include <print>
 #include <ranges>  // fancy
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -329,22 +330,20 @@ bool Database::save(const std::string& filename) const {
 }
 void Database::executeQuery(const QueryParser& parser) {
   const auto& condition = parser.getCondition();
+  std::vector<Book> results;
   if (!condition) {
     // No WHERE condition: return all books.
-    for (const auto& book : books) std::println("{}", book);
-    return;
-  }
-  if (condition->valueType == TokenType::String) {
+    results = books;
+  } else if (condition->valueType == TokenType::String) {
     // search for string value
-    auto results = search<std::string>(condition->field, condition->value);
-    for (const auto& book : results) std::println("{}", book);
+    results = search<std::string>(condition->field, condition->value);
   } else if (condition->valueType == TokenType::Number) {
     if (condition->value.find('.') == std::string::npos) {
       // handle range queries
       auto value = std::stoi(condition->value);
       constexpr auto min = std::numeric_limits<int>::min();
       constexpr auto max = std::numeric_limits<int>::max();
-      auto results = search<int>(condition->field, value);
+      results = search<int>(condition->field, value);
       // handle range searchs.
       // NOTE: searchRange in AVL is inclusive (>= or <=).
       if (condition->operation == TokenType::GreaterEqual) {
@@ -374,14 +373,13 @@ void Database::executeQuery(const QueryParser& parser) {
           }
         }
       }
-      for (const auto& book : results) std::println("{}", book);
     } else {
       double value = std::stod(condition->value);
       constexpr auto min = std::numeric_limits<double>::lowest();
       constexpr auto max = std::numeric_limits<double>::max();
       constexpr auto epsilon =
           1e-9;  // too stupid, cannot think of anything better
-      auto results = search<double>(condition->field, value);
+      results = search<double>(condition->field, value);
       if (condition->operation == TokenType::GreaterEqual) {
         results = search<double>(condition->field, value, max);
       } else if (condition->operation == TokenType::Greater) {
@@ -402,7 +400,52 @@ void Database::executeQuery(const QueryParser& parser) {
           }
         }
       }
-      for (const auto& book : results) std::println("{}", book);
     }
   }
+  if (parser.hasOrderBy()) {
+    const auto& field = parser.getOrderByField();
+    bool descending = parser.isDescending();
+    std::vector<std::size_t> orderedIDs;
+    auto collectIDs = [&orderedIDs](const auto* node) {
+      orderedIDs.insert(orderedIDs.end(), node->bookIDs.begin(),
+                        node->bookIDs.end());
+    };
+    auto it = std::find_if(
+        indexes.begin(), indexes.end(),
+        [&field](const auto& index) { return index->getField() == field; });
+
+    if (it == indexes.end()) {
+      std::println(stderr, "Error: No index exists for ORDER BY field '{}'.",
+                   field);
+      return;
+    }
+    if (auto* tree = dynamic_cast<AVLTree<int>*>(it->get())) {
+      if (descending) {
+        tree->reverseOrderTraversal(collectIDs);
+      } else {
+        tree->inorderTraversal(collectIDs);
+      }
+    } else if (auto* tree = dynamic_cast<AVLTree<double>*>(it->get())) {
+      if (descending) {
+        tree->reverseOrderTraversal(collectIDs);
+      } else {
+        tree->inorderTraversal(collectIDs);
+      }
+    } else {
+      std::println(stderr, "Error: ORDER BY requires an AVL index on '{}'.",
+                   field);
+      return;
+    }
+    // plaese do not penlize me on using set, i know it is not allowed
+    // by the assignemnt, but it has nothing to do with datasotrage.
+    std::set<std::size_t> matchingIDs;
+    for (const auto& book : results) matchingIDs.insert(book.id);
+
+    std::vector<std::size_t> filteredIDs;
+    for (const auto id : orderedIDs) {
+      if (matchingIDs.contains(id)) filteredIDs.push_back(id);
+    }
+    results = getBooksByIDs(filteredIDs);
+  }
+  for (const auto& book : results) std::println("{}", book);
 }

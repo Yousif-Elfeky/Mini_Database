@@ -11,6 +11,7 @@ int main() {
   db.createIndex("author", IndexType::Hash);
   db.createIndex("category", IndexType::Hash);
   db.createIndex("rating", IndexType::AVL);
+  db.createIndex("id", IndexType::AVL);
   std::println("Find by author reasults:");
   for (const auto& book : db.search<std::string>("author", "Steven Weinberg")) {
     std::println("\t\t{}", book);
@@ -34,8 +35,8 @@ int main() {
   db.updateBook(1, b);
   db.save("build/test.json");
 
-  auto tokens =
-      QueryTokenizer::tokenize("SELECT * FROM books WHERE year != 1990;");
+  auto tokens = QueryTokenizer::tokenize(
+      "SELECT * FROM books WHERE year = 1990 ORDER BY rating ASC;");
   QueryParser parser(tokens);
   parser.parse();
   std::println("Table: {}", parser.getTableName());
