@@ -21,8 +21,7 @@ class Database {
   template <typename T>
   std::vector<Book> search(const std::string& field, const T& value);
   template <typename T>
-  std::vector<Book> searchRange(const std::string& field, T minValue,
-                                T maxValue);
+  std::vector<Book> search(const std::string& field, T minValue, T maxValue);
   // find methods
   std::vector<Book> findByAuthor(const std::string& author);
   std::vector<Book> findByCategory(const std::string& category);
@@ -43,7 +42,7 @@ class Database {
   // modifcation methods
   bool insertBook(Book book);
   bool removeBook(std::size_t id);
-  bool updateBook(std::size_t id, const Book& updatedBook);
+  bool updateBook(std::size_t id, Book updatedBook);
 
   // save into json file
   bool save(const std::string& filename) const;

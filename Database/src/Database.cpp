@@ -160,8 +160,8 @@ std::vector<Book> Database::search(const std::string& field, const T& value) {
   return results;
 }
 template <typename T>
-std::vector<Book> Database::searchRange(const std::string& field, T minValue,
-                                        T maxValue) {
+std::vector<Book> Database::search(const std::string& field, T minValue,
+                                   T maxValue) {
   auto it = std::find_if(
       indexes.begin(), indexes.end(),
       [&field](const auto& index) { return index->getField() == field; });
@@ -192,14 +192,14 @@ std::vector<Book> Database::findByYear(int year) {
   return search<int>("year", year);
 }
 std::vector<Book> Database::findByYearRange(int minYear, int maxYear) {
-  return searchRange<int>("year", minYear, maxYear);
+  return search<int>("year", minYear, maxYear);
 }
 std::vector<Book> Database::findByRating(double rating) {
   return search<double>("rating", rating);
 }
 std::vector<Book> Database::findByRatingRange(double ratingMin,
                                               double ratingMax) {
-  return searchRange<double>("rating", ratingMin, ratingMax);
+  return search<double>("rating", ratingMin, ratingMax);
 }
 bool Database::insertBook(Book book) {
   auto it = std::find_if(books.begin(), books.end(),
@@ -257,11 +257,11 @@ bool Database::removeBook(std::size_t id) {
   books.erase(it);
   return true;
 }
-bool Database::updateBook(std::size_t id, const Book& updatedBook) {
+bool Database::updateBook(std::size_t id, Book updatedBook) {
   auto it = std::find_if(books.begin(), books.end(),
                          [id](const Book& b) { return b.id == id; });
 
-  if (it == books.end() || updatedBook.id != id) {
+  if (it == books.end()) {
     return false;
   }
   nlohmann::json j = *it;
@@ -280,6 +280,7 @@ bool Database::updateBook(std::size_t id, const Book& updatedBook) {
       }
     }
   }
+  updatedBook.id = id;  // Ensure the ID remains the same
   *it = updatedBook;
   j = updatedBook;
   for (const auto& index : indexes) {
@@ -287,13 +288,13 @@ bool Database::updateBook(std::size_t id, const Book& updatedBook) {
     if (it != j.end() && !it->is_null()) {
       if (it->is_string()) {
         auto* adtIndex = dynamic_cast<ADTIndex<std::string>*>(index.get());
-        if (adtIndex) adtIndex->insert(it->get<std::string>(), updatedBook.id);
+        if (adtIndex) adtIndex->insert(it->get<std::string>(), id);
       } else if (it->is_number_integer()) {
         auto* adtIndex = dynamic_cast<ADTIndex<int>*>(index.get());
-        if (adtIndex) adtIndex->insert(it->get<int>(), updatedBook.id);
+        if (adtIndex) adtIndex->insert(it->get<int>(), id);
       } else if (it->is_number_float()) {
         auto* adtIndex = dynamic_cast<ADTIndex<double>*>(index.get());
-        if (adtIndex) adtIndex->insert(it->get<double>(), updatedBook.id);
+        if (adtIndex) adtIndex->insert(it->get<double>(), id);
       }
     }
   }
