@@ -22,7 +22,7 @@ AVLTREE(AVLNode<KeyType>*)::rotateLeft(AVLNode<KeyType>* a) {
   updateHight(b);
   return b;
 }
-AVLTREE(AVLNode<KeyType>*)::insert(AVLNode<KeyType>* node, KeyType key,
+AVLTREE(AVLNode<KeyType>*)::insert(AVLNode<KeyType>* node, const KeyType& key,
                                    std::size_t bookID) {
   // if starting from nothing, create a new node
   if (node == nullptr) {
@@ -56,7 +56,7 @@ AVLTREE(AVLNode<KeyType>*)::insert(AVLNode<KeyType>* node, KeyType key,
   }
   return node;
 }
-AVLTREE(bool)::search(AVLNode<KeyType>* node, KeyType key,
+AVLTREE(bool)::search(AVLNode<KeyType>* node, const KeyType& key,
                       std::vector<std::size_t>* result) {
   if (node == nullptr) {
     return false;
@@ -70,7 +70,8 @@ AVLTREE(bool)::search(AVLNode<KeyType>* node, KeyType key,
   }
   return false;
 }
-AVLTREE(bool)::searchRange(AVLNode<KeyType>* node, KeyType min, KeyType max,
+AVLTREE(bool)::searchRange(AVLNode<KeyType>* node, const KeyType& min,
+                           const KeyType& max,
                            std::vector<std::size_t>* result) {
   if (min > max) {
     return false;
@@ -98,7 +99,8 @@ AVLTREE(void)::printInorder() {
     std::println("Key: {} has books with IDs: {}", node->key, node->bookIDs);
   });
 }
-AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node, KeyType key) {
+AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node,
+                                       const KeyType& key) {
   // node not found
   if (node == nullptr) return nullptr;
 
@@ -142,8 +144,8 @@ AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node, KeyType key) {
   }
   return node;
 }
-AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node, KeyType key,
-                                       std::size_t bookID) {
+AVLTREE(AVLNode<KeyType>*)::deleteNode(AVLNode<KeyType>* node,
+                                       const KeyType& key, std::size_t bookID) {
   // node not found
   if (node == nullptr) return nullptr;
 

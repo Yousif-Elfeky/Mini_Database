@@ -15,7 +15,8 @@ class ADTIndex : public IIndex {
   virtual bool search(const KeyType& key,
                       std::vector<std::size_t>* results = nullptr) = 0;
 
-  virtual bool searchRange(KeyType, KeyType, std::vector<std::size_t>*) {
+  virtual bool searchRange(const KeyType&, const KeyType&,
+                           std::vector<std::size_t>*) {
     return false;
   }
 };

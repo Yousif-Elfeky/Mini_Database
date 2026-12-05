@@ -35,15 +35,15 @@ class AVLTree : public ADTIndex<KeyType> {
 
   AVLNode<KeyType>* rotateRight(AVLNode<KeyType>* y);
   AVLNode<KeyType>* rotateLeft(AVLNode<KeyType>* x);
-  AVLNode<KeyType>* insert(AVLNode<KeyType>* node, KeyType key,
+  AVLNode<KeyType>* insert(AVLNode<KeyType>* node, const KeyType& key,
                            std::size_t bookID);
-  bool search(AVLNode<KeyType>* node, KeyType key,
+  bool search(AVLNode<KeyType>* node, const KeyType& key,
               std::vector<std::size_t>* result);
-  bool searchRange(AVLNode<KeyType>* node, KeyType min, KeyType max,
-                   std::vector<std::size_t>* result);
+  bool searchRange(AVLNode<KeyType>* node, const KeyType& min,
+                   const KeyType& max, std::vector<std::size_t>* result);
   AVLNode<KeyType>* minValueNode(AVLNode<KeyType>* node);
-  AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* node, KeyType key);
-  AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* node, KeyType key,
+  AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* node, const KeyType& key);
+  AVLNode<KeyType>* deleteNode(AVLNode<KeyType>* node, const KeyType& key,
                                std::size_t bookID);
 
   template <typename Function>
@@ -72,7 +72,7 @@ class AVLTree : public ADTIndex<KeyType> {
   void insert(const KeyType& key, std::size_t bookID) override {
     root = insert(root, key, bookID);
   }
-  void remove(KeyType key) { root = deleteNode(root, key); }
+  void remove(const KeyType& key) { root = deleteNode(root, key); }
   void remove(const KeyType& key, std::size_t bookID) override {
     root = deleteNode(root, key, bookID);
   }
@@ -80,7 +80,7 @@ class AVLTree : public ADTIndex<KeyType> {
               std::vector<std::size_t>* result = nullptr) override {
     return search(root, key, result);
   }
-  bool searchRange(KeyType min, KeyType max,
+  bool searchRange(const KeyType& min, const KeyType& max,
                    std::vector<std::size_t>* result = nullptr) override {
     return searchRange(root, min, max, result);
   }
