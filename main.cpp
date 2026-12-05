@@ -33,5 +33,9 @@ int main() {
   db.updateBook(1, b);
   db.save("build/test.json");
 
+  db.executeCommand("SELECT * FROM books WHERE author = \"Steven Weinberg\";");
+  db.executeCommand("SELECT * FROM books WHERE year = 2000;");
+  db.executeCommand("SELECT * FROM books WHERE rating = 4.5;");
+
   return 0;
 }

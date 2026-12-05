@@ -47,6 +47,9 @@ class Database {
   // save into json file
   bool save(const std::string& filename) const;
 
+  // execute command from string
+  void executeCommand(const std::string& command);
+
  private:
   std::vector<Book> books;
 
