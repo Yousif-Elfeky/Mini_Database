@@ -92,3 +92,28 @@ std::vector<Book> Database::findByYearRange(int minYear, int maxYear) {
   }
   return {};
 }
+std::vector<Book> Database::findByRating(double rating) {
+  std::vector<std::size_t> ids{};
+  auto found = ratingIndex.search(rating, &ids);
+  if (found) {
+    auto results =
+        ids | std::views::transform([this](std::size_t id) -> const Book& {
+          return books[id - 1];
+        });  // realy fancy ;)
+    return std::vector<Book>{results.begin(), results.end()};
+  }
+  return {};
+}
+std::vector<Book> Database::findByRatingRange(double ratingMin,
+                                              double rratingMax) {
+  std::vector<std::size_t> ids{};
+  auto found = ratingIndex.searchRange(ratingMin, rratingMax, &ids);
+  if (found) {
+    auto results =
+        ids | std::views::transform([this](std::size_t id) -> const Book& {
+          return books[id - 1];
+        });  // realy fancy ;)
+    return std::vector<Book>{results.begin(), results.end()};
+  }
+  return {};
+}

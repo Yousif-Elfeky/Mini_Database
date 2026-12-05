@@ -22,6 +22,10 @@ int main() {
   for (const auto& book : db.findByYearRange(2000, 2005)) {
     std::println("\t\t{}", book);
   }
+  std::println("Find by more than rating results reasults:");
+  for (const auto& book : db.findByRatingMoreThan(4.5)) {
+    std::println("\t\t{}", book);
+  }
 
   return 0;
 }
