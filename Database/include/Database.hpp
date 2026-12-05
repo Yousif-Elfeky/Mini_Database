@@ -5,21 +5,24 @@
 #include <string>
 #include <vector>
 
-#include "ADTIndex.hpp"
-#include "AVL.hpp"
 #include "Book.hpp"
-#include "HashTable.hpp"
+#include "IIndex.hpp"
 class Database {
  public:
-  using StringIndex = std::unique_ptr<ADTIndex<std::string>>;
-  using IntIndex = std::unique_ptr<ADTIndex<int>>;
-  using DoubleIndex = std::unique_ptr<ADTIndex<double>>;
-
+  Database() = default;
+  ~Database() = default;
   bool load(const std::string& filename);
 
   // index creator/remover
   bool createIndex(const std::string& field, IndexType type);
   bool removeIndex(const std::string& field);
+  // abstract search methods, will use index if available, otherwise will search
+  // the vector
+  template <typename T>
+  std::vector<Book> search(const std::string& field, const T& value);
+  template <typename T>
+  std::vector<Book> searchRange(const std::string& field, T minValue,
+                                T maxValue);
   // find methods
   std::vector<Book> findByAuthor(const std::string& author);
   std::vector<Book> findByCategory(const std::string& category);
@@ -49,9 +52,7 @@ class Database {
   std::vector<Book> books;
 
   // holds all the indcies using the common interface
-  std::map<std::string, StringIndex> stringIndexes;
-  std::map<std::string, IntIndex> intIndexes;
-  std::map<std::string, DoubleIndex> doubleIndexes;
+  std::vector<std::unique_ptr<IIndex>> indexes;
 
   std::size_t nextID{1};
 };

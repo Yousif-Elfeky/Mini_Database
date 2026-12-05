@@ -10,55 +10,73 @@
 #include <utility>
 #include <vector>
 
+#include "AVL.hpp"
+#include "HashTable.hpp"
+
 bool Database::createIndex(const std::string& field, IndexType type) {
-  if (stringIndexes.contains(field) || intIndexes.contains(field) ||
-      doubleIndexes.contains(field))
+  auto existing = std::find_if(
+      indexes.begin(), indexes.end(),
+      [&field](const auto& index) { return index->getField() == field; });
+  if (existing != indexes.end()) {
     return false;
-  if (field == "author" || field == "category" || field == "title" ||
-      field == "book_id") {
-    if (type != IndexType::Hash) return false;
-
-    auto index = std::make_unique<HashTable<std::string>>();
-
-    for (const Book& book : books) {
-      if (field == "author")
-        index->insert(book.author, book.id);
-      else if (field == "category")
-        index->insert(book.category, book.id);
-      else if (field == "title")
-        index->insert(book.title, book.id);
-      else
-        index->insert(book.bookID, book.id);
-    }
-
-    stringIndexes[field] = std::move(index);
-    return true;
-  } else if (field == "year" || field == "rating") {
-    if (type != IndexType::AVL) return false;
-    if (field == "year") {
-      auto index = std::make_unique<AVLTree<int>>();
-      for (const Book& book : books) index->insert(book.year, book.id);
-      intIndexes[field] = std::move(index);
-      return true;
-    } else if (field == "rating") {
-      auto index = std::make_unique<AVLTree<double>>();
-      for (const Book& book : books) {
-        if (book.rating.has_value())
-          index->insert(book.rating.value(), book.id);
-      }
-      doubleIndexes[field] = std::move(index);
-      return true;
+  }
+  std::optional<nlohmann::json> sample;
+  for (const Book& book : books) {
+    nlohmann::json j = book;
+    auto it = j.find(field);
+    if (it != j.end() && !it->is_null()) {
+      sample = *it;
+      break;
     }
   }
-
-  return false;
+  if (!sample.has_value()) return false;
+  if (sample->is_string()) {
+    if (type != IndexType::Hash) return false;
+    auto index = std::make_unique<HashTable<std::string>>();
+    index->setField(field);
+    for (const Book& book : books) {
+      nlohmann::json j = book;
+      auto it = j.find(field);
+      if (it != j.end() && !it->is_null())
+        index->insert(it->get<std::string>(), book.id);
+    }
+    indexes.push_back(std::move(index));
+  } else if (sample->is_number_integer()) {
+    if (type != IndexType::AVL) return false;
+    auto index = std::make_unique<AVLTree<int>>();
+    index->setField(field);
+    for (const Book& book : books) {
+      nlohmann::json j = book;
+      auto it = j.find(field);
+      if (it != j.end() && !it->is_null())
+        index->insert(it->get<int>(), book.id);
+    }
+    indexes.push_back(std::move(index));
+  } else if (sample->is_number_float()) {
+    if (type != IndexType::AVL) return false;
+    auto index = std::make_unique<AVLTree<double>>();
+    index->setField(field);
+    for (const Book& book : books) {
+      nlohmann::json j = book;
+      auto it = j.find(field);
+      if (it != j.end() && !it->is_null())
+        index->insert(it->get<double>(), book.id);
+    }
+    indexes.push_back(std::move(index));
+  } else {
+    return false;
+  }
+  return true;
 }
 bool Database::removeIndex(const std::string& field) {
-  bool found = false;
-  found |= stringIndexes.erase(field) > 0;
-  found |= intIndexes.erase(field) > 0;
-  found |= doubleIndexes.erase(field) > 0;
-  return found;
+  auto it = std::find_if(
+      indexes.begin(), indexes.end(),
+      [&field](const auto& index) { return index->getField() == field; });
+  if (it != indexes.end()) {
+    indexes.erase(it);
+    return true;
+  }
+  return false;
 }
 bool Database::load(const std::string& filename) {
   std::ifstream file(filename);
@@ -74,6 +92,9 @@ bool Database::load(const std::string& filename) {
   if (!data.is_array()) {
     return false;
   }
+  // clear the existing books and indexes before loading new data
+  books.clear();
+  indexes.clear();
   nextID = 1;
   for (std::size_t i = 0; i < data.size(); ++i) {
     Book book{data[i]["id"].get<std::size_t>(),
@@ -112,128 +133,102 @@ std::vector<Book> Database::getBooksByIDs(
       std::views::transform([](const Book* book) { return *book; });
   return std::vector<Book>{results.begin(), results.end()};
 }
-std::vector<Book> Database::findByAuthor(const std::string& author) {
-  auto it = stringIndexes.find("author");
-  if (it != stringIndexes.end()) {
+template <typename T>
+std::vector<Book> Database::search(const std::string& field, const T& value) {
+  auto it = std::find_if(
+      indexes.begin(), indexes.end(),
+      [&field](const auto& index) { return index->getField() == field; });
+  if (it != indexes.end()) {
     std::vector<std::size_t> ids;
-    if (it->second->search(author, &ids)) return getBooksByIDs(ids);
-    return {};
+    // need to cast to ADTIndex<T> to call the search method, since IIndex does
+    // not have it
+    auto* adtIndex = dynamic_cast<ADTIndex<T>*>(it->get());
+    if (adtIndex) {
+      if (adtIndex->search(value, &ids)) return getBooksByIDs(ids);
+    }
   }
-  // if no index, defualt to search the vector
+  // instead of using if else, we can use json to get the value of the field,
+  // this way we can easily add new fields without changing the code
+  nlohmann::json target = value;
   std::vector<Book> results;
   for (const Book& book : books) {
-    if (book.author == author) results.push_back(book);
-  }
-  return results;
-}
-std::vector<Book> Database::findByCategory(const std::string& category) {
-  auto it = stringIndexes.find("category");
-  if (it != stringIndexes.end()) {
-    std::vector<std::size_t> ids;
-    if (it->second->search(category, &ids)) return getBooksByIDs(ids);
-    return {};
-  }
-  // if no index, defualt to search the vector
-  std::vector<Book> results;
-  for (const Book& book : books) {
-    if (book.category == category) results.push_back(book);
-  }
-  return results;
-}
-std::vector<Book> Database::findByYear(int year) {
-  auto it = intIndexes.find("year");
-
-  if (it != intIndexes.end()) {
-    std::vector<std::size_t> ids;
-    if (it->second->search(year, &ids)) return getBooksByIDs(ids);
-    return {};
-  }
-  // if no index, defualt to search the vector
-  std::vector<Book> results;
-  for (const Book& book : books) {
-    if (book.year == year) results.push_back(book);
-  }
-  return results;
-}
-std::vector<Book> Database::findByYearRange(int minYear, int maxYear) {
-  auto it = intIndexes.find("year");
-  if (it != intIndexes.end()) {
-    std::vector<std::size_t> ids;
-    if (it->second->searchRange(minYear, maxYear, &ids))
-      return getBooksByIDs(ids);
-    return {};
-  }
-
-  std::vector<Book> results;
-  for (const Book& book : books) {
-    if (book.year >= minYear && book.year <= maxYear) results.push_back(book);
-  }
-  return results;
-}
-std::vector<Book> Database::findByRating(double rating) {
-  auto it = doubleIndexes.find("rating");
-
-  if (it != doubleIndexes.end()) {
-    std::vector<std::size_t> ids;
-    if (it->second->search(rating, &ids)) return getBooksByIDs(ids);
-    return {};
-  }
-  // if no index, defualt to search the vector
-  std::vector<Book> results;
-  for (const Book& book : books) {
-    if (book.rating.has_value() && book.rating.value() == rating)
+    nlohmann::json j = book;
+    auto it = j.find(field);
+    if (it != j.end() && !it->is_null() && *it == target)
       results.push_back(book);
   }
   return results;
+}
+template <typename T>
+std::vector<Book> Database::searchRange(const std::string& field, T minValue,
+                                        T maxValue) {
+  auto it = std::find_if(
+      indexes.begin(), indexes.end(),
+      [&field](const auto& index) { return index->getField() == field; });
+  if (it != indexes.end()) {
+    std::vector<std::size_t> ids;
+    auto* adtIndex = dynamic_cast<ADTIndex<T>*>(it->get());
+    if (adtIndex) {
+      if (adtIndex->searchRange(minValue, maxValue, &ids))
+        return getBooksByIDs(ids);
+    }
+  }
+  std::vector<Book> results;
+  for (const Book& book : books) {
+    nlohmann::json j = book;
+    auto it = j.find(field);
+    if (it != j.end() && !it->is_null() && *it >= minValue && *it <= maxValue)
+      results.push_back(book);
+  }
+  return results;
+}
+std::vector<Book> Database::findByAuthor(const std::string& author) {
+  return search<std::string>("author", author);
+}
+std::vector<Book> Database::findByCategory(const std::string& category) {
+  return search<std::string>("category", category);
+}
+std::vector<Book> Database::findByYear(int year) {
+  return search<int>("year", year);
+}
+std::vector<Book> Database::findByYearRange(int minYear, int maxYear) {
+  return searchRange<int>("year", minYear, maxYear);
+}
+std::vector<Book> Database::findByRating(double rating) {
+  return search<double>("rating", rating);
 }
 std::vector<Book> Database::findByRatingRange(double ratingMin,
                                               double ratingMax) {
-  auto it = doubleIndexes.find("rating");
-
-  if (it != doubleIndexes.end()) {
-    std::vector<std::size_t> ids;
-    if (it->second->searchRange(ratingMin, ratingMax, &ids))
-      return getBooksByIDs(ids);
-    return {};
-  }
-
-  std::vector<Book> results;
-  for (const Book& book : books) {
-    if (book.rating.has_value() && book.rating.value() >= ratingMin &&
-        book.rating.value() <= ratingMax)
-      results.push_back(book);
-  }
-  return results;
+  return searchRange<double>("rating", ratingMin, ratingMax);
 }
 bool Database::insertBook(Book book) {
   auto it = std::find_if(books.begin(), books.end(),
                          [&book](const Book& b) { return book.id == b.id; });
   // book exists, do not insert it
   if (it != books.end()) {
-    std::println(
-        stderr,
-        "Error: Book exists, if you wish to update it call updateBook method.");
+    std::println(stderr,
+                 "Error: Book exists, if you wish to update it call "
+                 "updateBook method.");
     return false;
   }
   book.id = nextID++;
   books.push_back(book);
-  // wtf is this bs, life was much easier without stupid abstraction
-  for (auto& [field, index] : stringIndexes) {
-    if (field == "author")
-      index->insert(book.author, book.id);
-    else if (field == "category")
-      index->insert(book.category, book.id);
-    else if (field == "title")
-      index->insert(book.title, book.id);
-    else if (field == "book_id")
-      index->insert(book.bookID, book.id);
-  }
-  for (auto& [field, index] : intIndexes) {
-    if (field == "year") index->insert(book.year, book.id);
-  }
-  for (auto& [field, index] : doubleIndexes) {
-    if (field == "rating" && book.rating.has_value())
-      index->insert(book.rating.value(), book.id);
+  // update the indexes with the new book
+  nlohmann::json j = book;
+  for (const auto& index : indexes) {
+    auto it = j.find(index->getField());
+    if (it != j.end() && !it->is_null()) {
+      if (it->is_string()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<std::string>*>(index.get());
+        if (adtIndex) adtIndex->insert(it->get<std::string>(), book.id);
+      } else if (it->is_number_integer()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<int>*>(index.get());
+        if (adtIndex) adtIndex->insert(it->get<int>(), book.id);
+      } else if (it->is_number_float()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<double>*>(index.get());
+        if (adtIndex) adtIndex->insert(it->get<double>(), book.id);
+      }
+    }
   }
   return true;
 }
@@ -243,22 +238,21 @@ bool Database::removeBook(std::size_t id) {
   if (it == books.end()) {
     return false;
   }
-  for (auto& [field, index] : stringIndexes) {
-    if (field == "author")
-      index->remove(it->author, id);
-    else if (field == "category")
-      index->remove(it->category, id);
-    else if (field == "title")
-      index->remove(it->title, id);
-    else if (field == "book_id")
-      index->remove(it->bookID, id);
-  }
-  for (auto& [field, index] : intIndexes) {
-    if (field == "year") index->remove(it->year, id);
-  }
-  for (auto& [field, index] : doubleIndexes) {
-    if (field == "rating" && it->rating.has_value())
-      index->remove(it->rating.value(), id);
+  nlohmann::json j = *it;
+  for (const auto& index : indexes) {
+    auto itField = j.find(index->getField());
+    if (itField != j.end() && !itField->is_null()) {
+      if (itField->is_string()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<std::string>*>(index.get());
+        if (adtIndex) adtIndex->remove(itField->get<std::string>(), id);
+      } else if (itField->is_number_integer()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<int>*>(index.get());
+        if (adtIndex) adtIndex->remove(itField->get<int>(), id);
+      } else if (itField->is_number_float()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<double>*>(index.get());
+        if (adtIndex) adtIndex->remove(itField->get<double>(), id);
+      }
+    }
   }
   books.erase(it);
   return true;
@@ -270,47 +264,39 @@ bool Database::updateBook(std::size_t id, const Book& updatedBook) {
   if (it == books.end() || updatedBook.id != id) {
     return false;
   }
-
-  for (auto& [field, index] : stringIndexes) {
-    if (field == "author")
-      index->remove(it->author, id);
-    else if (field == "category")
-      index->remove(it->category, id);
-    else if (field == "title")
-      index->remove(it->title, id);
-    else if (field == "book_id")
-      index->remove(it->bookID, id);
+  nlohmann::json j = *it;
+  for (const auto& index : indexes) {
+    auto itField = j.find(index->getField());
+    if (itField != j.end() && !itField->is_null()) {
+      if (itField->is_string()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<std::string>*>(index.get());
+        if (adtIndex) adtIndex->remove(itField->get<std::string>(), id);
+      } else if (itField->is_number_integer()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<int>*>(index.get());
+        if (adtIndex) adtIndex->remove(itField->get<int>(), id);
+      } else if (itField->is_number_float()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<double>*>(index.get());
+        if (adtIndex) adtIndex->remove(itField->get<double>(), id);
+      }
+    }
   }
-
-  for (auto& [field, index] : intIndexes) {
-    if (field == "year") index->remove(it->year, id);
-  }
-
-  for (auto& [field, index] : doubleIndexes) {
-    if (field == "rating" && it->rating.has_value())
-      index->remove(it->rating.value(), id);
-  }
-
   *it = updatedBook;
-
-  for (auto& [field, index] : stringIndexes) {
-    if (field == "author")
-      index->insert(updatedBook.author, updatedBook.id);
-    else if (field == "category")
-      index->insert(updatedBook.category, updatedBook.id);
-    else if (field == "title")
-      index->insert(updatedBook.title, updatedBook.id);
-    else if (field == "book_id")
-      index->insert(updatedBook.bookID, updatedBook.id);
+  j = updatedBook;
+  for (const auto& index : indexes) {
+    auto it = j.find(index->getField());
+    if (it != j.end() && !it->is_null()) {
+      if (it->is_string()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<std::string>*>(index.get());
+        if (adtIndex) adtIndex->insert(it->get<std::string>(), updatedBook.id);
+      } else if (it->is_number_integer()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<int>*>(index.get());
+        if (adtIndex) adtIndex->insert(it->get<int>(), updatedBook.id);
+      } else if (it->is_number_float()) {
+        auto* adtIndex = dynamic_cast<ADTIndex<double>*>(index.get());
+        if (adtIndex) adtIndex->insert(it->get<double>(), updatedBook.id);
+      }
+    }
   }
-  for (auto& [field, index] : intIndexes) {
-    if (field == "year") index->insert(updatedBook.year, updatedBook.id);
-  }
-  for (auto& [field, index] : doubleIndexes) {
-    if (field == "rating" && updatedBook.rating.has_value())
-      index->insert(updatedBook.rating.value(), updatedBook.id);
-  }
-
   return true;
 }
 bool Database::save(const std::string& filename) const {
