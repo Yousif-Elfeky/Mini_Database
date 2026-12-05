@@ -1,0 +1,26 @@
+-- show all books
+SELECT * FROM books LIMIT 10;
+-- get the count
+SELECT COUNT(*) FROM books;
+-- get the avarage of the rating 
+SELECT AVERAGE(rating) FROM books;
+-- get by author
+SELECT * FROM books WHERE author = "Steven Weinberg" LIMIT 10;
+-- get more than a year
+SELECT * FROM books WHERE year >= 2000 LIMIT 10;
+-- year and range search
+SELECT * FROM books WHERE year >= 2000 AND rating > 4.0 LIMIT 10;
+-- order assinding
+SELECT * FROM books ORDER BY year ASC LIMIT 10;
+-- order decinding with a limit of 10
+SELECT * FROM books ORDER BY year DESC LIMIT 10;
+-- all the shit in one
+SELECT * FROM books WHERE year >= 2000 ORDER BY rating DESC LIMIT 5;
+-- get the count of books after 2000
+SELECT COUNT(*) FROM books WHERE year >= 2000;
+-- avarage rating of those books
+SELECT AVERAGE(rating) FROM books WHERE year >= 2000;
+-- some things that will not work
+SELECT * FROM;
+SELECT lsdnfsf;
+SELECT *  FROM books WHERE;

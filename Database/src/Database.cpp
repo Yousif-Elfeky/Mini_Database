@@ -328,6 +328,46 @@ bool Database::save(const std::string& filename) const {
 
   return file.good();
 }
+void Database::executeCommand(const std::string& command) {
+  auto first = command.find_first_not_of(" \t\r\n");
+  if (first == std::string::npos) return;
+  auto last = command.find_last_not_of(" \t\r\n");
+  std::string keyword = command.substr(first, last - first + 1);
+  if (!keyword.empty() && keyword.back() == ';') keyword.pop_back();
+  keyword.erase(keyword.find_last_not_of(" \t\r\n") + 1);
+  std::transform(keyword.begin(), keyword.end(), keyword.begin(),
+                 [](unsigned char c) { return std::toupper(c); });
+  if (keyword == "HELP") {
+    std::println("Mini Database - Available Commands");
+    std::println("----------------------------------");
+    std::println("SELECT * FROM books;");
+    std::println("SELECT * FROM books WHERE field = value;");
+    std::println("SELECT * FROM books WHERE condition AND condition;");
+    std::println("SELECT * FROM books ORDER BY field ASC;");
+    std::println("SELECT * FROM books ORDER BY field DESC;");
+    std::println("SELECT * FROM books LIMIT N;");
+    std::println("SELECT COUNT(*) FROM books;");
+    std::println("SELECT AVERAGE(rating) FROM books;");
+    std::println("");
+    std::println("Supported numeric operators: =, !=, <, >, <=, >=");
+    std::println("Text values must be enclosed in double quotes.");
+    std::println("ORDER BY currently requires an AVL index on the field.");
+    std::println("");
+    std::println("Use EXIT or QUIT to close the interactive terminal.");
+    return;
+  }
+  try {
+    auto tokens = QueryTokenizer::tokenize(command);
+
+    QueryParser parser(tokens);
+    parser.parse();
+
+    executeQuery(parser);
+
+  } catch (const std::exception& e) {
+    std::println(stderr, "Query error: {}", e.what());
+  }
+}
 void Database::executeQuery(const QueryParser& parser) {
   const auto& conditions = parser.getConditions();
   std::vector<Book> results;

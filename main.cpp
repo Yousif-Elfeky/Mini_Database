@@ -1,47 +1,63 @@
-#include <optional>
+#include <fstream>
+#include <iostream>
 #include <print>
+#include <string>
 
 #include "Database.hpp"
-#include "QueryProcessor.hpp"
 
-int main() {
+int main(int argc, char* argv[]) {
   Database db;
-  db.load("Dataset/top_300_physics_books.json");
+
+  if (!db.load("Dataset/top_300_physics_books.json")) {
+    std::println(stderr, "Failed to load database.");
+    return 1;
+  }
+
   db.createIndex("year", IndexType::AVL);
   db.createIndex("author", IndexType::Hash);
   db.createIndex("category", IndexType::Hash);
   db.createIndex("rating", IndexType::AVL);
   db.createIndex("id", IndexType::AVL);
-  std::println("Find by author reasults:");
-  for (const auto& book : db.search<std::string>("author", "Steven Weinberg")) {
-    std::println("\t\t{}", book);
-  }
-  std::println("Find by category reasults:");
-  for (const auto& book : db.search<std::string>(
-           "category", "Relativity, gravitation and cosmology")) {
-    std::println("\t\t{}", book);
-  }
-  std::println("Find by year reasults:");
-  for (const auto& book : db.search<int>("year", 2000)) {
-    std::println("\t\t{}", book);
-  }
-  std::println("Find by year range results reasults:");
-  for (const auto& book : db.search<int>("year", 2000, 2005)) {
-    std::println("\t\t{}", book);
-  }
-  Book b{3001, "PHYS3001",   "test",       "test",      "test",
-         1999, std::nullopt, std::nullopt, std::nullopt};
-  db.insertBook(b);
-  db.updateBook(1, b);
-  db.save("build/test.json");
 
-  auto tokens = QueryTokenizer::tokenize(
-      "SELECT AVERAGE(rating) FROM books WHERE year >= 2000;");
-  QueryParser parser(tokens);
-  parser.parse();
-  std::println("Table: {}", parser.getTableName());
+  // if one filename is provided, execute commands from that file.
+  if (argc == 2) {
+    std::ifstream file(argv[1]);
 
-  db.executeQuery(parser);
+    if (!file) {
+      std::println(stderr, "Could not open file: {}", argv[1]);
+      return 1;
+    }
+    std::string command;
 
+    while (std::getline(file, command)) {
+      // Ignore blank lines and lines beginning with --
+      auto first = command.find_first_not_of(" \t\r\n");
+      if (first == std::string::npos || command.compare(first, 2, "--") == 0)
+        continue;
+      db.executeCommand(command);
+    }
+    return 0;
+  }
+
+  // otherwise start the interactive terminal.
+  std::println("Mini Database");
+  std::println("Type 'exit' or 'quit' to close the program.");
+
+  std::string command;
+  std::string line;
+  while (true) {
+    std::cout << (command.empty() ? "db> " : "...> ") << std::flush;
+    if (!std::getline(std::cin, line)) break;
+    if (command.empty() && (line == "exit" || line == "quit")) break;
+    command += line + '\n';
+    // check whether the command ends with a semicolon
+    const auto last = command.find_last_not_of(" \t\r\n");
+    if (last != std::string::npos && command[last] == ';') {
+      db.executeCommand(command);
+      command.clear();
+    }
+  }
+
+  std::println("Goodbye!");
   return 0;
 }

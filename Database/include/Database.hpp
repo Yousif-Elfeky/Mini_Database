@@ -48,6 +48,8 @@ class Database {
   // save into json file
   bool save(const std::string& filename) const;
 
+  // excute commands
+  void executeCommand(const std::string& command);
   // execute query from string
   void executeQuery(const QueryParser& parser);
 
