@@ -49,26 +49,34 @@ bool Database::load(const std::string& filename) {
   }
   return true;
 }
+const Book* Database::getBookByID(std::size_t id) const {
+  auto it = std::find_if(books.begin(), books.end(),
+                         [id](const Book& b) { return b.id == id; });
+
+  return it != books.end() ? &(*it) : nullptr;
+}
+std::vector<Book> Database::getBooksByIDs(
+    const std::vector<std::size_t>& ids) const {
+  auto results =
+      ids | std::views::transform([this](std::size_t id) {
+        return getBookByID(id);
+      }) |
+      std::views::filter([](const Book* book) { return book != nullptr; }) |
+      std::views::transform([](const Book* book) { return *book; });
+  return std::vector<Book>{results.begin(), results.end()};
+}
 std::vector<Book> Database::findByAuthor(const std::string& author) {
   auto found = authorIndex.find(author);
   if (found) {
-    auto results = found->bookIDs |
-                   std::views::transform([this](std::size_t id) -> const Book& {
-                     return books[id - 1];
-                   });  // realy fancy ;)
-    std::vector<Book> r{results.begin(), results.end()};
-    return r;
+    // realy fancy ;)
+    return getBooksByIDs(found->bookIDs);
   }
   return {};
 }
 std::vector<Book> Database::findByCategory(const std::string& category) {
   auto found = categoryIndex.find(category);
   if (found) {
-    auto results = found->bookIDs |
-                   std::views::transform([this](std::size_t id) -> const Book& {
-                     return books[id - 1];
-                   });  // realy fancy ;)
-    return std::vector<Book>{results.begin(), results.end()};
+    return getBooksByIDs(found->bookIDs);
   }
   return {};
 }
@@ -76,11 +84,7 @@ std::vector<Book> Database::findByYear(int year) {
   std::vector<std::size_t> ids{};
   auto found = yearIndex.search(year, &ids);
   if (found) {
-    auto results =
-        ids | std::views::transform([this](std::size_t id) -> const Book& {
-          return books[id - 1];
-        });  // realy fancy ;)
-    return std::vector<Book>{results.begin(), results.end()};
+    return getBooksByIDs(ids);
   }
   return {};
 }
@@ -88,11 +92,7 @@ std::vector<Book> Database::findByYearRange(int minYear, int maxYear) {
   std::vector<std::size_t> ids{};
   auto found = yearIndex.searchRange(minYear, maxYear, &ids);
   if (found) {
-    auto results =
-        ids | std::views::transform([this](std::size_t id) -> const Book& {
-          return books[id - 1];
-        });  // realy fancy ;)
-    return std::vector<Book>{results.begin(), results.end()};
+    return getBooksByIDs(ids);
   }
   return {};
 }
@@ -100,11 +100,7 @@ std::vector<Book> Database::findByRating(double rating) {
   std::vector<std::size_t> ids{};
   auto found = ratingIndex.search(rating, &ids);
   if (found) {
-    auto results =
-        ids | std::views::transform([this](std::size_t id) -> const Book& {
-          return books[id - 1];
-        });  // realy fancy ;)
-    return std::vector<Book>{results.begin(), results.end()};
+    return getBooksByIDs(ids);
   }
   return {};
 }
@@ -113,11 +109,7 @@ std::vector<Book> Database::findByRatingRange(double ratingMin,
   std::vector<std::size_t> ids{};
   auto found = ratingIndex.searchRange(ratingMin, rratingMax, &ids);
   if (found) {
-    auto results =
-        ids | std::views::transform([this](std::size_t id) -> const Book& {
-          return books[id - 1];
-        });  // realy fancy ;)
-    return std::vector<Book>{results.begin(), results.end()};
+    return getBooksByIDs(ids);
   }
   return {};
 }
