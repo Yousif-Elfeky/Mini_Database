@@ -33,6 +33,9 @@ class Database {
   bool removeBook(std::size_t id);
   bool updateBook(std::size_t id, const Book& updatedBook);
 
+  // save into json file
+  bool save(const std::string& filename) const;
+
  private:
   std::vector<Book> books;
 

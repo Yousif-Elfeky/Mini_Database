@@ -169,3 +169,29 @@ bool Database::updateBook(std::size_t id, const Book& updatedBook) {
 
   return true;
 }
+bool Database::save(const std::string& filename) const {
+  nlohmann::json data = nlohmann::json::array();
+
+  for (const Book& book : books) {
+    data.push_back({{"id", book.id},
+                    {"book_id", book.bookID},
+                    {"title", book.title},
+                    {"author", book.author},
+                    {"category", book.category},
+                    {"year", book.year},
+                    {"pages", book.pages},
+                    {"rating", book.rating},
+                    {"rating_count", book.ratingCount}});
+  }
+
+  std::ofstream file(filename);
+  if (!file.is_open()) return false;
+
+  try {
+    file << data.dump(4);
+  } catch (const std::exception&) {
+    return false;
+  }
+
+  return file.good();
+}

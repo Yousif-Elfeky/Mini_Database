@@ -1,3 +1,4 @@
+#include <optional>
 #include <print>
 
 #include "Database.hpp"
@@ -26,6 +27,11 @@ int main() {
   for (const auto& book : db.findByRatingMoreThan(4.5)) {
     std::println("\t\t{}", book);
   }
+
+  Book b{3001, "PHYS3001",   "test",       "test",      "test",
+         1999, std::nullopt, std::nullopt, std::nullopt};
+  db.insertBook(b);
+  db.save("build/test.json");
 
   return 0;
 }
