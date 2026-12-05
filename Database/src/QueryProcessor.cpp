@@ -102,6 +102,12 @@ std::vector<Token> QueryTokenizer::tokenize(const std::string& input) {
       case ',':
         tokens.push_back({TokenType::Comma, ","});
         break;
+      case '(':
+        tokens.push_back({TokenType::LeftParen, "("});
+        break;
+      case ')':
+        tokens.push_back({TokenType::RightParen, ")"});
+        break;
       default:
         throw std::runtime_error("Unexpected character");
     }
@@ -135,8 +141,30 @@ void QueryParser::parseSelect() {
   if (m_tokens[m_position - 1].value != "SELECT")
     throw std::runtime_error("Expected SELECT");
 
-  expect(TokenType::Star);
+  if (match(TokenType::Star)) {
+    m_aggregate = AggregateType::None;
+  } else if (current().type == TokenType::Word) {
+    // handel agrigate functions
+    std::string function = current().value;
+    advance();
+    expect(TokenType::LeftParen);
+    if (function == "COUNT") {
+      m_aggregate = AggregateType::Count;
+      expect(TokenType::Star);
+    } else if (function == "AVERAGE") {
+      m_aggregate = AggregateType::Average;
+      if (current().type != TokenType::Word)
+        throw std::runtime_error("Expected field name");
 
+      m_aggregateField = current().value;
+      advance();
+    } else {
+      throw std::runtime_error("Unknown aggregate function");
+    }
+    expect(TokenType::RightParen);
+  } else {
+    throw std::runtime_error("Expected * or aggregate function");
+  }
   expect(TokenType::Word);
   if (m_tokens[m_position - 1].value != "FROM")
     throw std::runtime_error("Expected FROM");
@@ -154,47 +182,56 @@ void QueryParser::parseSelect() {
       current().value == "ORDER") {
     parseOrderBy();
   }
-
+  if (m_position < m_tokens.size() && current().type == TokenType::Word &&
+      current().value == "LIMIT") {
+    parseLimit();
+  }
   expect(TokenType::Semicolon);
 
   if (m_position != m_tokens.size())
     throw std::runtime_error("Unexpected tokens after query");
 }
 void QueryParser::parseWhere() {
-  // consume the WHERE word
-  expect(TokenType::Word);
+  if (current().value != "WHERE") throw std::runtime_error("Expected WHERE");
+  advance();  // advance the position
+  while (true) {
+    if (current().type != TokenType::Word)
+      throw std::runtime_error("Expected field name");
 
-  // get field name
-  if (current().type != TokenType::Word)
-    throw std::runtime_error("Expected field name");
+    std::string field = current().value;
+    advance();
+    // get comparison operator
+    TokenType operation = current().type;
 
-  std::string field = current().value;
+    // check if the operator is valid
+    if (operation != TokenType::Equal && operation != TokenType::NotEqual &&
+        operation != TokenType::Less && operation != TokenType::Greater &&
+        operation != TokenType::LessEqual &&
+        operation != TokenType::GreaterEqual)
+      throw std::runtime_error("Expected comparison operator");
 
-  // advance the position
-  advance();
+    // advance the position
+    advance();
 
-  // get comparison operator
-  TokenType operation = current().type;
+    // get comparison value
+    if (current().type != TokenType::String &&
+        current().type != TokenType::Number)
+      throw std::runtime_error("Expected comparison value");
 
-  // check if the operator is valid
-  if (operation != TokenType::Equal && operation != TokenType::NotEqual &&
-      operation != TokenType::Less && operation != TokenType::Greater &&
-      operation != TokenType::LessEqual && operation != TokenType::GreaterEqual)
-    throw std::runtime_error("Expected comparison operator");
+    TokenType valueType = current().type;
+    std::string value = current().value;
+    advance();
 
-  // advance the position
-  advance();
+    m_conditions.push_back(QueryCondition{field, operation, value, valueType});
 
-  // get comparison value
-  if (current().type != TokenType::String &&
-      current().type != TokenType::Number)
-    throw std::runtime_error("Expected comparison value");
-
-  TokenType valueType = current().type;
-  std::string value = current().value;
-  advance();
-
-  m_condition = QueryCondition{field, operation, value, valueType};
+    // check if there is another condition after this
+    if (m_position < m_tokens.size() && current().type == TokenType::Word &&
+        current().value == "AND") {
+      advance();
+      continue;
+    }
+    break;
+  }
 }
 void QueryParser::parseOrderBy() {
   // consume the ORDER word
@@ -222,6 +259,23 @@ void QueryParser::parseOrderBy() {
     m_descending = false;
   } else {
     throw std::runtime_error("Expected DESC or ASC");
+  }
+
+  advance();
+}
+void QueryParser::parseLimit() {
+  advance();  // consume LIMIT
+
+  if (current().type != TokenType::Number ||
+      current().value.find('.') != std::string::npos ||
+      current().value.front() == '-') {
+    throw std::runtime_error("Expected a non-negative integer for LIMIT");
+  }
+
+  try {
+    m_limit = std::stoull(current().value);
+  } catch (const std::exception&) {
+    throw std::runtime_error("Invalid LIMIT value");
   }
 
   advance();

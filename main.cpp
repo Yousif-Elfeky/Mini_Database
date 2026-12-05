@@ -36,7 +36,7 @@ int main() {
   db.save("build/test.json");
 
   auto tokens = QueryTokenizer::tokenize(
-      "SELECT * FROM books WHERE year = 1990 ORDER BY rating ASC;");
+      "SELECT AVERAGE(rating) FROM books WHERE year >= 2000;");
   QueryParser parser(tokens);
   parser.parse();
   std::println("Table: {}", parser.getTableName());

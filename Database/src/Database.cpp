@@ -329,78 +329,116 @@ bool Database::save(const std::string& filename) const {
   return file.good();
 }
 void Database::executeQuery(const QueryParser& parser) {
-  const auto& condition = parser.getCondition();
+  const auto& conditions = parser.getConditions();
   std::vector<Book> results;
-  if (!condition) {
-    // No WHERE condition: return all books.
+
+  if (conditions.empty()) {
     results = books;
-  } else if (condition->valueType == TokenType::String) {
-    // search for string value
-    results = search<std::string>(condition->field, condition->value);
-  } else if (condition->valueType == TokenType::Number) {
-    if (condition->value.find('.') == std::string::npos) {
-      // handle range queries
-      auto value = std::stoi(condition->value);
-      constexpr auto min = std::numeric_limits<int>::min();
-      constexpr auto max = std::numeric_limits<int>::max();
-      results = search<int>(condition->field, value);
-      // handle range searchs.
-      // NOTE: searchRange in AVL is inclusive (>= or <=).
-      if (condition->operation == TokenType::GreaterEqual) {
-        results = search<int>(condition->field, value, max);
-      } else if (condition->operation == TokenType::Greater) {
-        results = search<int>(condition->field, value + 1, max);
-      } else if (condition->operation == TokenType::LessEqual) {
-        results = search<int>(condition->field, min, value);
-      } else if (condition->operation == TokenType::Less) {
-        results = search<int>(condition->field, min, value - 1);
-      } else if (condition->operation == TokenType::NotEqual) {
-        /*
-        Search for all books matching the field's value.
-        Get all books.
-        Exclude the matching books from the results.
-        */
-        results.clear();
-        auto matchingBooks = search<int>(condition->field, value);
-        auto allBooks = search<int>(condition->field, min, max);
-        for (const auto& book : allBooks) {
-          // if the book is not found in the matching books, add it to the
-          // results
-          if (std::find_if(matchingBooks.begin(), matchingBooks.end(),
-                           [book](const Book& b) { return book.id == b.id; }) ==
-              matchingBooks.end()) {
-            results.push_back(book);
+  }
+  bool firstCondition = true;
+  for (const auto& condition : conditions) {
+    std::vector<Book> matching;
+    if (condition.valueType == TokenType::String) {
+      // search for string value
+      matching = search<std::string>(condition.field, condition.value);
+    } else if (condition.valueType == TokenType::Number) {
+      if (condition.value.find('.') == std::string::npos) {
+        // handle range queries
+        auto value = std::stoi(condition.value);
+        constexpr auto min = std::numeric_limits<int>::min();
+        constexpr auto max = std::numeric_limits<int>::max();
+        matching = search<int>(condition.field, value);
+        // handle range searchs.
+        // NOTE: searchRange in AVL is inclusive (>= or <=).
+        if (condition.operation == TokenType::GreaterEqual) {
+          matching = search<int>(condition.field, value, max);
+        } else if (condition.operation == TokenType::Greater) {
+          matching = search<int>(condition.field, value + 1, max);
+        } else if (condition.operation == TokenType::LessEqual) {
+          matching = search<int>(condition.field, min, value);
+        } else if (condition.operation == TokenType::Less) {
+          matching = search<int>(condition.field, min, value - 1);
+        } else if (condition.operation == TokenType::NotEqual) {
+          /*
+          Search for all books matching the field's value.
+          Get all books.
+          Exclude the matching books from the matching.
+          */
+          matching.clear();
+          auto matchingBooks = search<int>(condition.field, value);
+          auto allBooks = search<int>(condition.field, min, max);
+          for (const auto& book : allBooks) {
+            // if the book is not found in the matching books, add it to the
+            // matching
+            if (std::find_if(matchingBooks.begin(), matchingBooks.end(),
+                             [book](const Book& b) {
+                               return book.id == b.id;
+                             }) == matchingBooks.end()) {
+              matching.push_back(book);
+            }
           }
         }
-      }
-    } else {
-      double value = std::stod(condition->value);
-      constexpr auto min = std::numeric_limits<double>::lowest();
-      constexpr auto max = std::numeric_limits<double>::max();
-      constexpr auto epsilon =
-          1e-9;  // too stupid, cannot think of anything better
-      results = search<double>(condition->field, value);
-      if (condition->operation == TokenType::GreaterEqual) {
-        results = search<double>(condition->field, value, max);
-      } else if (condition->operation == TokenType::Greater) {
-        results = search<double>(condition->field, value + epsilon, max);
-      } else if (condition->operation == TokenType::LessEqual) {
-        results = search<double>(condition->field, min, value);
-      } else if (condition->operation == TokenType::Less) {
-        results = search<double>(condition->field, min, value - epsilon);
-      } else if (condition->operation == TokenType::NotEqual) {
-        results.clear();
-        auto matchingBooks = search<double>(condition->field, value);
-        auto allBooks = search<double>(condition->field, min, max);
-        for (const auto& book : allBooks) {
-          if (std::find_if(matchingBooks.begin(), matchingBooks.end(),
-                           [book](const Book& b) { return book.id == b.id; }) ==
-              matchingBooks.end()) {
-            results.push_back(book);
+      } else {
+        double value = std::stod(condition.value);
+        constexpr auto min = std::numeric_limits<double>::lowest();
+        constexpr auto max = std::numeric_limits<double>::max();
+        constexpr auto epsilon =
+            1e-9;  // too stupid, cannot think of anything better
+        matching = search<double>(condition.field, value);
+        if (condition.operation == TokenType::GreaterEqual) {
+          matching = search<double>(condition.field, value, max);
+        } else if (condition.operation == TokenType::Greater) {
+          matching = search<double>(condition.field, value + epsilon, max);
+        } else if (condition.operation == TokenType::LessEqual) {
+          matching = search<double>(condition.field, min, value);
+        } else if (condition.operation == TokenType::Less) {
+          matching = search<double>(condition.field, min, value - epsilon);
+        } else if (condition.operation == TokenType::NotEqual) {
+          matching.clear();
+          auto matchingBooks = search<double>(condition.field, value);
+          auto allBooks = search<double>(condition.field, min, max);
+          for (const auto& book : allBooks) {
+            if (std::find_if(matchingBooks.begin(), matchingBooks.end(),
+                             [book](const Book& b) {
+                               return book.id == b.id;
+                             }) == matchingBooks.end()) {
+              matching.push_back(book);
+            }
           }
         }
       }
     }
+    if (firstCondition) {
+      results = std::move(matching);
+      firstCondition = false;
+    } else {
+      // remove dupes
+      std::erase_if(results, [&matching](const Book& book) {
+        return std::none_of(
+            matching.begin(), matching.end(),
+            [&book](const Book& candidate) { return candidate.id == book.id; });
+      });
+    }
+  }
+  if (parser.getAggregate() == AggregateType::Count) {
+    std::println("Count: {}", results.size());
+    return;
+  }
+  if (parser.getAggregate() == AggregateType::Average) {
+    double sum = 0.0;
+    std::size_t count = 0;
+    for (const auto& book : results) {
+      if (book.rating) {
+        sum += *book.rating;
+        ++count;
+      }
+    }
+    if (count == 0) {
+      std::println("No values to average.");
+    } else {
+      std::println("Average: {:.3f}", sum / count);
+    }
+    return;
   }
   if (parser.hasOrderBy()) {
     const auto& field = parser.getOrderByField();
@@ -446,6 +484,11 @@ void Database::executeQuery(const QueryParser& parser) {
       if (matchingIDs.contains(id)) filteredIDs.push_back(id);
     }
     results = getBooksByIDs(filteredIDs);
+  }
+  // handle limit
+  const auto& limit = parser.getLimit();
+  if (limit && results.size() > *limit) {
+    results.resize(*limit);
   }
   for (const auto& book : results) std::println("{}", book);
 }

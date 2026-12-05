@@ -17,7 +17,10 @@ enum class TokenType {
   GreaterEqual,  ///< >=
   Semicolon,     ///< ;
   Comma,         ///< ,
+  LeftParen,     ///< (
+  RightParen,    ///< )
 };
+enum class AggregateType { None, Count, Average };
 struct QueryCondition {
   std::string field;
   TokenType operation;
@@ -38,9 +41,12 @@ class QueryParser {
  public:
   QueryParser(const std::vector<Token>& tokens) : m_tokens(tokens) {}
   const std::string& getTableName() const { return m_tableName; }
-  const std::optional<QueryCondition>& getCondition() const {
-    return m_condition;
+  const std::vector<QueryCondition>& getConditions() const {
+    return m_conditions;
   }
+  AggregateType getAggregate() const { return m_aggregate; }
+  const std::string& getAggregateField() const { return m_aggregateField; }
+  const std::optional<std::size_t>& getLimit() const { return m_limit; }
   bool hasOrderBy() const { return !m_orderByField.empty(); }
   const std::string& getOrderByField() const { return m_orderByField; }
   bool isDescending() const { return m_descending; }
@@ -56,12 +62,16 @@ class QueryParser {
   void parseSelect();
   void parseWhere();
   void parseOrderBy();
+  void parseLimit();
 
  private:
   const std::vector<Token>& m_tokens;
   std::size_t m_position{0};
-  std::optional<QueryCondition> m_condition;
+  std::vector<QueryCondition> m_conditions;
+  std::optional<std::size_t> m_limit;
   std::string m_tableName;
   std::string m_orderByField;
   bool m_descending{false};
+  AggregateType m_aggregate{AggregateType::None};
+  std::string m_aggregateField;
 };
