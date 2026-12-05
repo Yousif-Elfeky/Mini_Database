@@ -3,9 +3,6 @@
 #include <algorithm>
 #include <print>
 
-AVLTREE()::~AVLTree() {
-  postorderTraversal(root, [](AVLNode<KeyType>* node) -> void { delete node; });
-}
 AVLTREE(void)::updateHight(AVLNode<KeyType>* node) {
   node->height = std::max(height(node->left), height(node->right)) + 1;
 }
@@ -200,6 +197,5 @@ AVLTREE(AVLNode<KeyType>*)::minValueNode(AVLNode<KeyType>* node) {
   while (node->left) node = node->left;
   return node;
 }
-
 template class AVLTree<int>;
 template class AVLTree<double>;

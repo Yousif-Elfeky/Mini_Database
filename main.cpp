@@ -1,11 +1,16 @@
 #include <optional>
 #include <print>
 
+#include "ADTIndex.hpp"
 #include "Database.hpp"
 
 int main() {
   Database db;
   db.load("Dataset/top_300_physics_books.json");
+  db.createIndex("year", IndexType::AVL);
+  db.createIndex("author", IndexType::Hash);
+  db.createIndex("category", IndexType::Hash);
+  db.createIndex("rating", IndexType::AVL);
   std::println("Find by author reasults:");
   for (const auto& book : db.findByAuthor("Steven Weinberg")) {
     std::println("\t\t{}", book);

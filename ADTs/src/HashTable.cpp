@@ -70,42 +70,38 @@ HASHTABLE(HashEntry<KeyType>*)::find(const KeyType& s) {
   ++m_searches;
   return nullptr;
 }
-HASHTABLE(bool)::remove(const KeyType& s) {
+HASHTABLE(void)::remove(const KeyType& s) {
   for (std::size_t attempt{0}; attempt < capacity(); ++attempt) {
     std::size_t idx = hash(s, attempt);
     if (!m_table.at(idx).has_value()) {
-      return false;
+      return;
     }
     if (m_table.at(idx)->key == s) {
       m_table.at(idx).reset();
       --m_occupied;
 
       rebuild(capacity());
-      return true;
     }
   }
-  return false;
 }
-HASHTABLE(bool)::remove(const KeyType& key, std::size_t bookID) {
+HASHTABLE(void)::remove(const KeyType& key, std::size_t bookID) {
   for (std::size_t attempt{0}; attempt < capacity(); ++attempt) {
     std::size_t idx = hash(key, attempt);
     if (!m_table.at(idx).has_value()) {
-      return false;
+      return;
     }
     if (m_table.at(idx)->key == key) {
       std::vector<std::size_t>& ids = m_table.at(idx)->bookIDs;
       auto it = std::find(ids.begin(), ids.end(), bookID);
       if (it == ids.end()) {
-        return false;
+        return;
       }
       ids.erase(it);
       if (ids.empty()) --m_occupied;
 
       rebuild(capacity());
-      return true;
     }
   }
-  return false;
 }
 
 HASHTABLE(void)::rebuild(std::size_t c) {
@@ -194,4 +190,15 @@ HASHTABLE(void)::printTable() const {
   std::println("");
 }
 
+HASHTABLE(bool)::search(const KeyType& key, std::vector<std::size_t>* results) {
+  auto* entry = find(key);
+
+  if (!entry) return false;
+
+  if (results) {
+    *results = entry->bookIDs;
+  }
+
+  return true;
+}
 template class HashTable<std::string>;

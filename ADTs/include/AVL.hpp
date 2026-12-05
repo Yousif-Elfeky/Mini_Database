@@ -2,6 +2,8 @@
 
 #include <vector>
 
+#include "ADTIndex.hpp"
+
 #define AVLTREE(return)       \
   template <typename KeyType> \
   return AVLTree<KeyType>
@@ -19,7 +21,7 @@ struct AVLNode {
 };
 
 template <typename KeyType>
-class AVLTree {
+class AVLTree : public ADTIndex<KeyType> {
  private:
   AVLNode<KeyType>* root;
 
@@ -62,21 +64,26 @@ class AVLTree {
 
  public:
   AVLTree() : root(nullptr) {}
-  ~AVLTree();
+  ~AVLTree() {
+    postorderTraversal(root,
+                       [](AVLNode<KeyType>* node) -> void { delete node; });
+  }
 
-  void insert(KeyType key, std::size_t bookID) {
+  void insert(const KeyType& key, std::size_t bookID) override {
     root = insert(root, key, bookID);
   }
   void remove(KeyType key) { root = deleteNode(root, key); }
-  void remove(KeyType key, std::size_t bookID) {
+  void remove(const KeyType& key, std::size_t bookID) override {
     root = deleteNode(root, key, bookID);
   }
-  bool search(KeyType key, std::vector<std::size_t>* result = nullptr) {
+  bool search(const KeyType& key,
+              std::vector<std::size_t>* result = nullptr) override {
     return search(root, key, result);
   }
   bool searchRange(KeyType min, KeyType max,
-                   std::vector<std::size_t>* result = nullptr) {
+                   std::vector<std::size_t>* result = nullptr) override {
     return searchRange(root, min, max, result);
   }
+  IndexType getType() const override { return IndexType::AVL; }
   void printInorder();
 };

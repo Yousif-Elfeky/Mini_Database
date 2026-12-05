@@ -28,9 +28,6 @@ int main() {
   assert(table.find("Einstein") == nullptr);
 
   // Removal
-  assert(table.remove("Feynman"));
+  table.remove("Feynman");
   assert(table.find("Feynman") == nullptr);
-
-  // Missing removal
-  assert(!table.remove("Einstein"));
 }

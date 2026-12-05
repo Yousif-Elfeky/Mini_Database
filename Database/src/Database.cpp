@@ -7,8 +7,59 @@
 #include <nlohmann/json.hpp>
 #include <print>
 #include <ranges>  // fancy
+#include <utility>
 #include <vector>
 
+bool Database::createIndex(const std::string& field, IndexType type) {
+  if (stringIndexes.contains(field) || intIndexes.contains(field) ||
+      doubleIndexes.contains(field))
+    return false;
+  if (field == "author" || field == "category" || field == "title" ||
+      field == "book_id") {
+    if (type != IndexType::Hash) return false;
+
+    auto index = std::make_unique<HashTable<std::string>>();
+
+    for (const Book& book : books) {
+      if (field == "author")
+        index->insert(book.author, book.id);
+      else if (field == "category")
+        index->insert(book.category, book.id);
+      else if (field == "title")
+        index->insert(book.title, book.id);
+      else
+        index->insert(book.bookID, book.id);
+    }
+
+    stringIndexes[field] = std::move(index);
+    return true;
+  } else if (field == "year" || field == "rating") {
+    if (type != IndexType::AVL) return false;
+    if (field == "year") {
+      auto index = std::make_unique<AVLTree<int>>();
+      for (const Book& book : books) index->insert(book.year, book.id);
+      intIndexes[field] = std::move(index);
+      return true;
+    } else if (field == "rating") {
+      auto index = std::make_unique<AVLTree<double>>();
+      for (const Book& book : books) {
+        if (book.rating.has_value())
+          index->insert(book.rating.value(), book.id);
+      }
+      doubleIndexes[field] = std::move(index);
+      return true;
+    }
+  }
+
+  return false;
+}
+bool Database::removeIndex(const std::string& field) {
+  bool found = false;
+  found |= stringIndexes.erase(field) > 0;
+  found |= intIndexes.erase(field) > 0;
+  found |= doubleIndexes.erase(field) > 0;
+  return found;
+}
 bool Database::load(const std::string& filename) {
   std::ifstream file(filename);
   if (!file) {
@@ -41,12 +92,6 @@ bool Database::load(const std::string& filename) {
                   ? std::nullopt
                   : std::make_optional(data[i]["rating_count"].get<int>())};
     nextID = std::max(nextID, book.id + 1);
-    authorIndex.insert(book.author, book.id);
-    categoryIndex.insert(book.category, book.id);
-    yearIndex.insert(book.year, book.id);
-    if (book.rating.has_value()) {
-      ratingIndex.insert(book.rating.value(), book.id);
-    }
     books.push_back(book);
   }
   return true;
@@ -68,52 +113,97 @@ std::vector<Book> Database::getBooksByIDs(
   return std::vector<Book>{results.begin(), results.end()};
 }
 std::vector<Book> Database::findByAuthor(const std::string& author) {
-  auto found = authorIndex.find(author);
-  if (found) {
-    // realy fancy ;)
-    return getBooksByIDs(found->bookIDs);
+  auto it = stringIndexes.find("author");
+  if (it != stringIndexes.end()) {
+    std::vector<std::size_t> ids;
+    if (it->second->search(author, &ids)) return getBooksByIDs(ids);
+    return {};
   }
-  return {};
+  // if no index, defualt to search the vector
+  std::vector<Book> results;
+  for (const Book& book : books) {
+    if (book.author == author) results.push_back(book);
+  }
+  return results;
 }
 std::vector<Book> Database::findByCategory(const std::string& category) {
-  auto found = categoryIndex.find(category);
-  if (found) {
-    return getBooksByIDs(found->bookIDs);
+  auto it = stringIndexes.find("category");
+  if (it != stringIndexes.end()) {
+    std::vector<std::size_t> ids;
+    if (it->second->search(category, &ids)) return getBooksByIDs(ids);
+    return {};
   }
-  return {};
+  // if no index, defualt to search the vector
+  std::vector<Book> results;
+  for (const Book& book : books) {
+    if (book.category == category) results.push_back(book);
+  }
+  return results;
 }
 std::vector<Book> Database::findByYear(int year) {
-  std::vector<std::size_t> ids{};
-  auto found = yearIndex.search(year, &ids);
-  if (found) {
-    return getBooksByIDs(ids);
+  auto it = intIndexes.find("year");
+
+  if (it != intIndexes.end()) {
+    std::vector<std::size_t> ids;
+    if (it->second->search(year, &ids)) return getBooksByIDs(ids);
+    return {};
   }
-  return {};
+  // if no index, defualt to search the vector
+  std::vector<Book> results;
+  for (const Book& book : books) {
+    if (book.year == year) results.push_back(book);
+  }
+  return results;
 }
 std::vector<Book> Database::findByYearRange(int minYear, int maxYear) {
-  std::vector<std::size_t> ids{};
-  auto found = yearIndex.searchRange(minYear, maxYear, &ids);
-  if (found) {
-    return getBooksByIDs(ids);
+  auto it = intIndexes.find("year");
+  if (it != intIndexes.end()) {
+    std::vector<std::size_t> ids;
+    if (it->second->searchRange(minYear, maxYear, &ids))
+      return getBooksByIDs(ids);
+    return {};
   }
-  return {};
+
+  std::vector<Book> results;
+  for (const Book& book : books) {
+    if (book.year >= minYear && book.year <= maxYear) results.push_back(book);
+  }
+  return results;
 }
 std::vector<Book> Database::findByRating(double rating) {
-  std::vector<std::size_t> ids{};
-  auto found = ratingIndex.search(rating, &ids);
-  if (found) {
-    return getBooksByIDs(ids);
+  auto it = doubleIndexes.find("rating");
+
+  if (it != doubleIndexes.end()) {
+    std::vector<std::size_t> ids;
+    if (it->second->search(rating, &ids)) return getBooksByIDs(ids);
+    return {};
   }
-  return {};
+  // if no index, defualt to search the vector
+  std::vector<Book> results;
+  for (const Book& book : books) {
+    if (book.rating.has_value() && book.rating.value() == rating)
+      results.push_back(book);
+  }
+  return results;
 }
 std::vector<Book> Database::findByRatingRange(double ratingMin,
-                                              double rratingMax) {
-  std::vector<std::size_t> ids{};
-  auto found = ratingIndex.searchRange(ratingMin, rratingMax, &ids);
-  if (found) {
-    return getBooksByIDs(ids);
+                                              double ratingMax) {
+  auto it = doubleIndexes.find("rating");
+
+  if (it != doubleIndexes.end()) {
+    std::vector<std::size_t> ids;
+    if (it->second->searchRange(ratingMin, ratingMax, &ids))
+      return getBooksByIDs(ids);
+    return {};
   }
-  return {};
+
+  std::vector<Book> results;
+  for (const Book& book : books) {
+    if (book.rating.has_value() && book.rating.value() >= ratingMin &&
+        book.rating.value() <= ratingMax)
+      results.push_back(book);
+  }
+  return results;
 }
 bool Database::insertBook(Book book) {
   book.id = nextID++;
@@ -127,10 +217,24 @@ bool Database::insertBook(Book book) {
     return false;
   }
   books.push_back(book);
-  authorIndex.insert(book.author, book.id);
-  categoryIndex.insert(book.category, book.id);
-  yearIndex.insert(book.year, book.id);
-  if (book.rating.has_value()) ratingIndex.insert(book.rating.value(), book.id);
+  // wtf is this bs, life was much easier without stupid abstraction
+  for (auto& [field, index] : stringIndexes) {
+    if (field == "author")
+      index->insert(book.author, book.id);
+    else if (field == "category")
+      index->insert(book.category, book.id);
+    else if (field == "title")
+      index->insert(book.title, book.id);
+    else if (field == "book_id")
+      index->insert(book.bookID, book.id);
+  }
+  for (auto& [field, index] : intIndexes) {
+    if (field == "year") index->insert(book.year, book.id);
+  }
+  for (auto& [field, index] : doubleIndexes) {
+    if (field == "rating" && book.rating.has_value())
+      index->insert(book.rating.value(), book.id);
+  }
   return true;
 }
 bool Database::removeBook(std::size_t id) {
@@ -139,10 +243,23 @@ bool Database::removeBook(std::size_t id) {
   if (it == books.end()) {
     return false;
   }
-  authorIndex.remove(it->author, id);
-  categoryIndex.remove(it->category, id);
-  yearIndex.remove(it->year, id);
-  if (it->rating.has_value()) ratingIndex.remove(it->rating.value(), id);
+  for (auto& [field, index] : stringIndexes) {
+    if (field == "author")
+      index->remove(it->author, id);
+    else if (field == "category")
+      index->remove(it->category, id);
+    else if (field == "title")
+      index->remove(it->title, id);
+    else if (field == "book_id")
+      index->remove(it->bookID, id);
+  }
+  for (auto& [field, index] : intIndexes) {
+    if (field == "year") index->remove(it->year, id);
+  }
+  for (auto& [field, index] : doubleIndexes) {
+    if (field == "rating" && it->rating.has_value())
+      index->remove(it->rating.value(), id);
+  }
   books.erase(it);
   return true;
 }
@@ -154,20 +271,44 @@ bool Database::updateBook(std::size_t id, const Book& updatedBook) {
     return false;
   }
 
-  authorIndex.remove(it->author, id);
-  categoryIndex.remove(it->category, id);
-  yearIndex.remove(it->year, id);
-
-  if (it->rating.has_value()) {
-    ratingIndex.remove(it->rating.value(), id);
+  for (auto& [field, index] : stringIndexes) {
+    if (field == "author")
+      index->remove(it->author, id);
+    else if (field == "category")
+      index->remove(it->category, id);
+    else if (field == "title")
+      index->remove(it->title, id);
+    else if (field == "book_id")
+      index->remove(it->bookID, id);
   }
+
+  for (auto& [field, index] : intIndexes) {
+    if (field == "year") index->remove(it->year, id);
+  }
+
+  for (auto& [field, index] : doubleIndexes) {
+    if (field == "rating" && it->rating.has_value())
+      index->remove(it->rating.value(), id);
+  }
+
   *it = updatedBook;
 
-  authorIndex.insert(updatedBook.author, id);
-  categoryIndex.insert(updatedBook.category, id);
-  yearIndex.insert(updatedBook.year, id);
-  if (updatedBook.rating.has_value()) {
-    ratingIndex.insert(updatedBook.rating.value(), id);
+  for (auto& [field, index] : stringIndexes) {
+    if (field == "author")
+      index->insert(updatedBook.author, updatedBook.id);
+    else if (field == "category")
+      index->insert(updatedBook.category, updatedBook.id);
+    else if (field == "title")
+      index->insert(updatedBook.title, updatedBook.id);
+    else if (field == "book_id")
+      index->insert(updatedBook.bookID, updatedBook.id);
+  }
+  for (auto& [field, index] : intIndexes) {
+    if (field == "year") index->insert(updatedBook.year, updatedBook.id);
+  }
+  for (auto& [field, index] : doubleIndexes) {
+    if (field == "rating" && updatedBook.rating.has_value())
+      index->insert(updatedBook.rating.value(), updatedBook.id);
   }
 
   return true;

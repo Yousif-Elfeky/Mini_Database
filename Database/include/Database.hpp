@@ -1,16 +1,25 @@
 #pragma once
 
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "ADTIndex.hpp"
 #include "AVL.hpp"
 #include "Book.hpp"
 #include "HashTable.hpp"
-
 class Database {
  public:
+  using StringIndex = std::unique_ptr<ADTIndex<std::string>>;
+  using IntIndex = std::unique_ptr<ADTIndex<int>>;
+  using DoubleIndex = std::unique_ptr<ADTIndex<double>>;
+
   bool load(const std::string& filename);
 
+  // index creator/remover
+  bool createIndex(const std::string& field, IndexType type);
+  bool removeIndex(const std::string& field);
   // find methods
   std::vector<Book> findByAuthor(const std::string& author);
   std::vector<Book> findByCategory(const std::string& category);
@@ -39,10 +48,10 @@ class Database {
  private:
   std::vector<Book> books;
 
-  HashTable<std::string> authorIndex;
-  HashTable<std::string> categoryIndex;
-  AVLTree<int> yearIndex;
-  AVLTree<double> ratingIndex;
+  // holds all the indcies using the common interface
+  std::map<std::string, StringIndex> stringIndexes;
+  std::map<std::string, IntIndex> intIndexes;
+  std::map<std::string, DoubleIndex> doubleIndexes;
 
   std::size_t nextID{1};
 };

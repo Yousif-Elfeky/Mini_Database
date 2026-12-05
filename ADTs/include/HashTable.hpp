@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "ADTIndex.hpp"
 #include "Book.hpp"
 /**
  * @brief A hash table implementation for storing books and their information.
@@ -23,7 +24,7 @@ struct HashEntry {
   std::vector<std::size_t> bookIDs;
 };
 template <typename KeyType>
-class HashTable {
+class HashTable : public ADTIndex<KeyType> {
   /// @brief The maximum load factor before resizing the table.
   static constexpr double MAX_LOAD_FACTOR = 0.7;
   /// @brief The factor by which to increase the table size when resizing.
@@ -37,10 +38,10 @@ class HashTable {
   /// @brief @return the current load factor of the table.
   double getLF() const;
   /// @brief insert @param key to the table
-  void insert(const KeyType& key, std::size_t bookID);
+  void insert(const KeyType& key, std::size_t bookID) override;
   HashEntry<KeyType>* find(const KeyType& key);
-  bool remove(const KeyType& key);
-  bool remove(const KeyType& key, std::size_t bookID);
+  void remove(const KeyType& key);
+  void remove(const KeyType& key, std::size_t bookID) override;
   /// @brief @return the table size.
   std::size_t capacity() const;
   /// @brief @return number of occupied elements in the table.
@@ -51,6 +52,9 @@ class HashTable {
   void printStats() const;
   /// @brief prints the table contents.
   void printTable() const;
+  virtual bool search(const KeyType& key,
+                      std::vector<std::size_t>* results = nullptr) override;
+  IndexType getType() const override { return IndexType::Hash; }
 
  private:
   /// @brief Takes the @param key, @param bookID, and @param attempt @return
