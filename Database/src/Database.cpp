@@ -23,6 +23,7 @@ bool Database::load(const std::string& filename) {
   if (!data.is_array()) {
     return false;
   }
+  nextID = 1;
   for (std::size_t i = 0; i < data.size(); ++i) {
     Book book{data[i]["id"].get<std::size_t>(),
               data[i]["book_id"].get<std::string>(),
@@ -39,6 +40,7 @@ bool Database::load(const std::string& filename) {
               data[i]["rating_count"].is_null()
                   ? std::nullopt
                   : std::make_optional(data[i]["rating_count"].get<int>())};
+    nextID = std::max(nextID, book.id + 1);
     authorIndex.insert(book.author, book.id);
     categoryIndex.insert(book.category, book.id);
     yearIndex.insert(book.year, book.id);
@@ -113,7 +115,8 @@ std::vector<Book> Database::findByRatingRange(double ratingMin,
   }
   return {};
 }
-bool Database::insertBook(const Book& book) {
+bool Database::insertBook(Book book) {
+  book.id = nextID++;
   auto it = std::find_if(books.begin(), books.end(),
                          [&book](const Book& b) { return book.id == b.id; });
   // book exists, do not insert it
