@@ -1,0 +1,5 @@
+<!-- main AI usage of coding, debuging and code snippet generation -->
+https://chatgpt.com/share/6b146c6a-c134-83e9-bb65-6167f4affc39
+
+<!-- AI usage to help generate the dataset -->
+https://chatgpt.com/share/6b146cf3-142c-83e8-98a9-3eec441dc44a
