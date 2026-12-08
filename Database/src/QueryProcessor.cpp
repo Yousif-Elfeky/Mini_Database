@@ -128,6 +128,7 @@ void QueryParser::advance() {
 }
 bool QueryParser::match(TokenType type) {
   if (m_position < m_tokens.size() && current().type == type) {
+    // this is probably incorrect, match should just match the current token
     advance();
     return true;
   }
